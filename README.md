@@ -21,8 +21,9 @@ cp .env.example .env.local   # puis y mettre votre clé
 npm run dev
 ```
 
-Le SDK n'est pas sur le registre npm : `package.json` le prend à son adresse,
-`https://douar.parcelx.fr/sdk/parcelx-douar.tgz`. Relancer `npm install` prend la dernière version.
+Le SDK n'est pas sur le registre npm. Ce dépôt en embarque la version 0.3.0 dans `vendor/`, le
+temps qu'elle soit servie par le site ; elle sera ensuite prise à son adresse,
+`https://douar.parcelx.fr/sdk/parcelx-douar.tgz`, comme dans tout projet.
 
 ## Ajouter un exemple
 

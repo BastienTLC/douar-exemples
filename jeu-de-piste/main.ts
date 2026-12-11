@@ -289,6 +289,14 @@ function gain(score: number) {
 }
 
 // ---------------------------------------------------------------- démarrage
+/**
+ * Embarqué dans une autre page (un <iframe>), l'exemple lui dit où il en est : prêt, ou pourquoi il
+ * ne peut pas démarrer. Rien de privé dans ce message : toute page peut le recevoir.
+ */
+function prevenir(etat: 'pret' | 'erreur', message?: string) {
+  if (window.parent !== window) window.parent.postMessage({ source: 'douar-exemple', exemple: 'jeu-de-piste', etat, message }, '*');
+}
+
 async function demarrer() {
   const attente = $('attente'), texte = $('attente-texte');
   const choix = $<HTMLSelectElement>('ville');
@@ -320,6 +328,7 @@ async function demarrer() {
     texte.textContent = e instanceof UnsupportedError
       ? 'Ce jeu demande WebGPU : Chrome ou Edge 113+, Safari 26+, Firefox 141+.'
       : 'La carte n’a pas pu démarrer.';
+    prevenir('erreur', texte.textContent);
     return;
   }
   manette();
@@ -329,6 +338,7 @@ async function demarrer() {
   // La carte est prête quand sa première vue est complète ; on n'attend pas plus de six secondes.
   await Promise.race([new Promise((ok) => map.on('idle', ok)), new Promise((ok) => setTimeout(ok, 6000))]);
   attente.classList.add('finie');
+  prevenir('pret');
 
   choix.addEventListener('change', async () => {
     fin();

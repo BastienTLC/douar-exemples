@@ -11,7 +11,7 @@
     "modeles": "node scripts/modeles.mjs"
   },
   "dependencies": {
-    "@parcelx/douar": "https://douar.parcelx.fr/sdk/parcelx-douar.tgz"
+    "@parcelx/douar": "file:vendor/parcelx-douar-0.3.0.tgz"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

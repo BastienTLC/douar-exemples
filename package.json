@@ -1,0 +1,20 @@
+{
+  "name": "douar-exemples",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Exemples d'applications bâties sur le SDK Douar (carte 3D LiDAR HD de la France).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "modeles": "node scripts/modeles.mjs"
+  },
+  "dependencies": {
+    "@parcelx/douar": "https://douar.parcelx.fr/sdk/parcelx-douar.tgz"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vite": "^7.0.0"
+  }
+}

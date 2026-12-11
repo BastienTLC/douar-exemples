@@ -1,0 +1,43 @@
+# Bâtit les exemples et les publie sur GitHub Pages à chaque envoi sur main.
+# La clé Douar du site vient de la variable du dépôt DOUAR_KEY (Settings → Secrets and variables →
+# Actions → Variables) : une clé de type « browser », liée à l'origine https://bastientlc.github.io.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+        env:
+          VITE_DOUAR_KEY: ${{ vars.DOUAR_KEY }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

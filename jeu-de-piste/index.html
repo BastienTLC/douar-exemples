@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#8fe36a">
+<title>Jeu de piste · exemple Douar</title>
+<meta name="description" content="Un jeu de piste sur la carte 3D Douar : un personnage glTF animé, un joystick et des balises à ramasser dans une vraie ville de France.">
+<link rel="canonical" href="https://bastientlc.github.io/douar-exemples/jeu-de-piste/">
+<link rel="icon" href="https://douar.parcelx.fr/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="carte" aria-label="Carte 3D du jeu"></div>
+<!-- Les gestes du jeu se lisent ici, au-dessus de la carte : glisser tourne la vue, pincer ou la molette l'approche. -->
+<div id="gestes"></div>
+
+<header class="hud hud--haut">
+  <div class="bloc">
+    <p class="etiquette">Balises</p>
+    <p class="chiffre" id="score">0</p>
+  </div>
+  <div class="bloc">
+    <p class="etiquette">Parcouru</p>
+    <p class="chiffre"><span id="distance">0</span><small> m</small></p>
+  </div>
+  <div class="bloc bloc--large">
+    <p class="etiquette">Vous êtes</p>
+    <p class="lieu" id="lieu">…</p>
+  </div>
+  <label class="bloc bloc--choix">
+    <span class="etiquette">Ville</span>
+    <select id="ville" aria-label="Changer de ville"></select>
+  </label>
+</header>
+
+<div class="cap" id="cap" hidden>
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2l6 18-6-4-6 4z" fill="currentColor"/></svg>
+  <span id="cap-m">0 m</span>
+</div>
+
+<div class="manette" id="manette" aria-hidden="true"><div class="manette__pouce" id="pouce"></div></div>
+<p class="aide" id="aide">Joystick ou touches ZQSD / flèches pour marcher · glisser pour tourner la vue</p>
+
+<div class="attente" id="attente"><p id="attente-texte">Chargement de la carte…</p></div>
+<div class="gain" id="gain" aria-live="polite"></div>
+
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

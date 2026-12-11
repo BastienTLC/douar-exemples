@@ -322,7 +322,8 @@ async function demarrer() {
       keyboard: false,
       scrollZoom: false,
       // Des arbres plus petits que nature : le personnage reste visible sous les alignements.
-      settings: { budgetMB: 384, treeScale: 0.8 },
+      // appearFx 'none' : les tuiles arrivent sans fondu tramé, qui se voit trop quand on marche.
+      settings: { budgetMB: 384, treeScale: 0.8, appearFx: 'none' },
     });
   } catch (e) {
     texte.textContent = e instanceof UnsupportedError

@@ -5,7 +5,7 @@
 //   - jeu/     : le jeu, presque tel quel (ce qui change est marqué « DOUAR » dans jeu/game.js).
 // Du SDK, la page prend le client de l'API, les projections et le géocodage : pas de carte, le jeu a son moteur.
 
-import { apiClient, geocode, reverseGeocode, toL93, toWgs84 } from '@parcelx/douar';
+import { apiClient, geocode, GEOCODE_MIN_CHARS, type GeocodeResult, reverseGeocode, toL93, toWgs84 } from '@parcelx/douar';
 import { charger } from './douar';
 import { monde, type Blocs } from './monde';
 
@@ -44,7 +44,7 @@ interface Jeu {
   pos: { x: number; y: number; z: number }; yaw: number; pitch: number; tod: number; sens: number; fly: boolean; pending: number;
   lockFilter?: (e: MouseEvent) => boolean;
   update(dt: number): void; render(): void; resize(w: number, h: number): void;
-  setTime(t: number): void; setPixelRatio(d: number): void; setShadows(taille: number): void;
+  setTime(t: number): void; setPixelRatio(d: number): void; setShadows(taille: number): void; setViewDistance(blocs: number): void;
   select(i: number): void; ui(hote: HTMLElement): void; bindInput(el: HTMLElement): void;
 }
 declare global {
@@ -52,6 +52,14 @@ declare global {
     Blockworld: { BLOCK: Blocs; create(c: HTMLCanvasElement, o: Record<string, unknown>): Jeu };
   }
 }
+
+/** Les distances de vue proposées, en mètres (donc en blocs) ; 0 : tout le carré. */
+const VUES = [64, 96, 128, 192, 256, 0];
+/** Le réglage gardé d'une visite à l'autre, quand le navigateur le permet (pas dans un cadre cloisonné). */
+const memoire = {
+  lire: (cle: string) => { try { return localStorage.getItem(cle); } catch { return null; } },
+  ecrire: (cle: string, v: string) => { try { localStorage.setItem(cle, v); } catch { /* tant pis */ } },
+};
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const script = (src: string) => new Promise<void>((ok, non) => {
@@ -126,6 +134,10 @@ async function demarrer() {
   // Le joueur regarde vers le centre du lieu, un peu de haut.
   g.yaw = Math.atan2(g.pos.x - COTE / 2, g.pos.z - COTE / 2) || 0;
   g.bindInput(c);
+  // La distance de vue : `?vue=128`, sinon le dernier réglage, sinon tout le carré.
+  const vueDite = Number(new URLSearchParams(location.search).get('vue') ?? memoire.lire('blocs-vue') ?? 0);
+  let vue = VUES.includes(vueDite) ? vueDite : 0;
+  g.setViewDistance(vue);
   // Seul le bouton « Jouer » capture la souris : le reste du menu se clique normalement.
   g.lockFilter = (e) => e.target === $('jouer');
   Object.assign(window, { game: g, douar: { donnees, monde: m } });
@@ -147,7 +159,21 @@ async function demarrer() {
   const capturee = () => document.pointerLockElement === c;
   document.addEventListener('pointerlockchange', () => (menu.hidden = capturee()));
   document.addEventListener('pointerlockerror', () => ($('note').textContent = 'Le navigateur a refusé de capturer la souris : cliquez de nouveau, ou ouvrez l’exemple dans son propre onglet.'));
+  const choixVue = $<HTMLSelectElement>('vue');
+  choixVue.innerHTML = VUES.map((v) => `<option value="${v}">${v ? `${v} m` : 'tout le carré'}</option>`).join('');
+  const regler = (v: number) => {
+    vue = v;
+    g.setViewDistance(v);
+    choixVue.value = String(v);
+    memoire.ecrire('blocs-vue', String(v));
+  };
+  regler(vue);
+  choixVue.addEventListener('change', () => regler(Number(choixVue.value)));
   addEventListener('keydown', (e) => {
+    if (e.code === 'KeyV' && capturee()) {
+      regler(VUES[(VUES.indexOf(vue) + 1) % VUES.length]);
+      dire(vue ? `distance de vue ${vue} m` : 'distance de vue : tout le carré');
+    }
     if (e.code !== 'KeyG' || !capturee()) return;
     qualite = ORDRE[(ORDRE.indexOf(qualite) + 1) % ORDRE.length];
     echelle = QUALITES[qualite].max;
@@ -165,19 +191,78 @@ async function demarrer() {
   const formulaire = $<HTMLFormElement>('ailleurs');
   // Ce qu'on tape dans le menu ne va pas au jeu (F vole, T avance l'heure, Espace saute).
   for (const type of ['keydown', 'keyup']) formulaire.addEventListener(type, (e) => e.stopPropagation());
-  formulaire.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const texte = $<HTMLInputElement>('adresse').value.trim();
-    if (!texte) return;
-    $('note').textContent = 'Recherche…';
-    const [r] = await geocode(api, texte, { limit: 1, places: true }).catch(() => []);
-    if (!r) $('note').textContent = 'Adresse introuvable.';
-    else location.search = `?lieu=${r.center[0].toFixed(5)},${r.center[1].toFixed(5)}&nom=${encodeURIComponent(r.label)}`;
+  // L'adresse se complète pendant qu'on la tape : le géocodeur prend un texte inachevé (« 8 bd du po »).
+  const champ = $<HTMLInputElement>('adresse'), liste = $('suggestions'), note = $('note');
+  const aller = (r: GeocodeResult) => (location.search = `?lieu=${r.center[0].toFixed(5)},${r.center[1].toFixed(5)}&nom=${encodeURIComponent(r.label)}`);
+  let trouves: GeocodeResult[] = [], actif = -1, enCours: AbortController | null = null, attente = 0;
+  const montrer = () => {
+    liste.replaceChildren(...trouves.map((r, i) => {
+      const li = document.createElement('li');
+      li.id = `suggestion-${i}`;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', String(i === actif));
+      const nom = document.createElement('b'), reste = document.createElement('span');
+      nom.textContent = r.name;
+      reste.textContent = r.type === 'poi' ? [r.category, r.city].filter(Boolean).join(' · ') : [r.postcode, r.city].filter(Boolean).join(' ');
+      li.append(nom, reste);
+      // mousedown, pas click : le champ ne doit pas perdre la main avant le choix
+      li.addEventListener('mousedown', (e) => { e.preventDefault(); aller(r); });
+      return li;
+    }));
+    liste.hidden = !trouves.length;
+    champ.setAttribute('aria-expanded', String(trouves.length > 0));
+    if (actif >= 0) champ.setAttribute('aria-activedescendant', `suggestion-${actif}`);
+    else champ.removeAttribute('aria-activedescendant');
+  };
+  const chercher = async (texte: string) => {
+    enCours?.abort();
+    enCours = new AbortController();
+    try {
+      // Les lieux proches de celui où l'on joue d'abord.
+      trouves = await geocode(api, texte, { limit: 6, places: true, proximity: lieu.centre, signal: enCours.signal });
+      actif = -1;
+      note.textContent = trouves.length || texte.length < GEOCODE_MIN_CHARS ? '' : 'Adresse introuvable.';
+      montrer();
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') note.textContent = 'La recherche n’a pas répondu.';
+    }
+  };
+  champ.addEventListener('input', () => {
+    clearTimeout(attente);
+    attente = window.setTimeout(() => chercher(champ.value.trim()), 160);
   });
+  champ.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      void valider();
+    } else if (e.key === 'Escape' && trouves.length) {
+      trouves = [];
+      actif = -1;
+      montrer();
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && trouves.length) {
+      e.preventDefault();
+      actif = (actif + (e.key === 'ArrowDown' ? 1 : -1) + trouves.length + (actif < 0 && e.key === 'ArrowUp' ? 1 : 0)) % trouves.length;
+      montrer();
+    }
+  });
+  champ.addEventListener('blur', () => (liste.hidden = true));
+  champ.addEventListener('focus', () => (liste.hidden = !trouves.length));
+  // Pas d'envoi de formulaire : dans un cadre cloisonné (l'exemple embarqué dans une page), il est interdit.
+  const valider = async () => {
+    const texte = champ.value.trim();
+    if (!texte) return;
+    if (trouves[Math.max(actif, 0)]) return aller(trouves[Math.max(actif, 0)]);
+    clearTimeout(attente);
+    note.textContent = 'Recherche…';
+    await chercher(texte);
+    if (trouves[0]) aller(trouves[0]);
+  };
+  formulaire.addEventListener('submit', (e) => e.preventDefault());
+  $('y-aller').addEventListener('click', valider);
 
   // ----- la boucle : le temps passe, la résolution suit la cadence, l'affichage dit où l'on est
   let avant = performance.now(), images = 0, duree = 0, ips = 60, saute = false, lent = 0, vif = 0;
-  let lieuVu: [number, number] | null = null, lieuQuand = 0;
+  let lieuVu: [number, number] | null = null, lieuQuand = 0, enVol = g.fly;
   const image = (maintenant: number) => {
     requestAnimationFrame(image);
     const pause = !capturee();
@@ -187,6 +272,7 @@ async function demarrer() {
     g.setTime((g.tod + dt / 1200) % 1);                        // une journée en vingt minutes
     g.update(dt);
     g.render();
+    if (g.fly !== enVol) dire((enVol = g.fly) ? 'en vol' : 'à pied');
 
     images++;
     duree += dt;

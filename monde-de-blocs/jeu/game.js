@@ -1,6 +1,7 @@
 /* BLOCKWORLD — a voxel sandbox game in one file.
    https://github.com/L1vsun/BLOCKWORLD (MIT), copie modifiée pour l'exemple Douar « Monde de blocs ».
    Ce qui change par rapport à l'original (chercher « DOUAR » dans ce fichier) :
+     - deux appuis sur Espace font voler (mode créatif), et la distance de vue se règle (setViewDistance) ;
      - opts.world { wx, wy, wz, sea, fill(vox, idx), spawn } : le monde est rempli par la page
        (le relief, le bâti et les arbres de l'API Douar) au lieu du bruit de simplex ;
      - cinq blocs de plus : enrobé, ardoise, tuile, enduit, béton ;
@@ -459,7 +460,8 @@
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(opts.fov || 72, W / H, 0.05, 520);
     scene.add(camera);
-    const fog = new T.Fog(0xa9d3f5, WD ? 130 : 70, WD ? 400 : 250); // DOUAR : on voit tout le lieu scene.fog = fog;
+    const fog = new T.Fog(0xa9d3f5, WD ? 130 : 70, WD ? 400 : 250); // DOUAR : on voit tout le lieu
+    scene.fog = fog;
 
     const tiles = makeTiles(SEED);
     const atl = makeAtlas(tiles);
@@ -849,6 +851,10 @@
       if (pending.length) { const t0 = performance.now(); do { const c = pending.pop(); if (!chunks[c[1] * NCX + c[0]]) rebuild(c[0], c[1]); } while (pending.length && performance.now() - t0 < 7); G.pending = pending.length; }
       waterU.uTime.value = G.time;
       if (G.playing) physics(dt);
+      // DOUAR : seuls les tronçons à moins de la distance de vue sont dessinés
+      if (G.view) { const lim = G.view + CS; for (let k = 0; k < chunks.length; k++) { const ms = chunks[k]; if (!ms) continue;
+        const v = Math.hypot((k % NCX + 0.5) * CS - G.pos.x, (Math.floor(k / NCX) + 0.5) * CS - G.pos.z) < lim;
+        for (const m of ms) if (m) m.visible = v; } }
       // camera
       const bob = G.playing && !G.fly ? Math.sin(G.walkPhase) * 0.05 : 0;
       camera.position.set(G.pos.x, G.pos.y + (G.camDirect ? 0 : 1.62) + bob, G.pos.z);
@@ -896,6 +902,11 @@
       if (size > 0 && sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     };
     if (opts.shadow != null) G.setShadows(opts.shadow);
+    // DOUAR : la distance de vue, en blocs ; le brouillard cache le bord. 0 = tout le monde, brouillard léger.
+    G.setViewDistance = (d) => { G.view = d > 0 ? d : 0;
+      if (G.view) { fog.near = G.view * 0.45; fog.far = G.view; }
+      else { fog.near = 220; fog.far = 620; for (const ms of chunks) if (ms) for (const m of ms) if (m) m.visible = true; } };
+    if (opts.view != null) G.setViewDistance(opts.view);
 
     // ---------- input (play mode)
     G.sens = 0.0024;
@@ -908,7 +919,9 @@
         const pb = { x0: G.pos.x - 0.3, x1: G.pos.x + 0.3, y0: G.pos.y, y1: G.pos.y + 1.8, z0: G.pos.z - 0.3, z1: G.pos.z + 0.3 };
         const inter = px + 1 > pb.x0 && px < pb.x1 && py + 1 > pb.y0 && py < pb.y1 && pz + 1 > pb.z0 && pz < pb.z1;
         if (!inter || !SOLID[HOTBAR[G.slot]]) G.placeBlock(px, py, pz, HOTBAR[G.slot]); };
+      let lastSpace = -1e9; // DOUAR : comme en mode créatif, deux appuis rapprochés sur Espace font voler, ou se poser
       addEventListener("keydown", (e) => { G.keys[e.code] = true; if (e.code === "KeyF") { G.fly = !G.fly; G.vel.y = 0; }
+        if (e.code === "Space" && !e.repeat && locked()) { const now = performance.now(); if (now - lastSpace < 300) { G.fly = !G.fly; G.vel.y = 0; lastSpace = -1e9; } else lastSpace = now; }
         if (e.code.startsWith("Digit")) { const n = +e.code.slice(5); if (n >= 1 && n <= 9) G.select(n - 1); }
         if (e.code === "KeyT") G.setTime((G.tod + 0.125) % 1);
         // trackpad-friendly: Q breaks, E places without clicking

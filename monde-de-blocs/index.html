@@ -34,10 +34,14 @@
       <button class="jouer" id="jouer" type="button">Jouer</button>
       <ul class="touches mono">
         <li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> marcher · <kbd>Espace</kbd> sauter · <kbd>Maj</kbd> courir</li>
-        <li><kbd>F</kbd> voler (<kbd>Espace</kbd> monter, <kbd>C</kbd> descendre)</li>
+        <li><kbd>Espace</kbd> deux fois, ou <kbd>F</kbd> : voler (<kbd>Espace</kbd> monter, <kbd>C</kbd> descendre)</li>
         <li>clic casser · clic droit poser · <kbd>1</kbd>–<kbd>9</kbd> ou molette choisir un bloc</li>
-        <li><kbd>T</kbd> avancer l'heure · <kbd>G</kbd> qualité · <kbd>Échap</kbd> pause</li>
+        <li><kbd>T</kbd> avancer l'heure · <kbd>G</kbd> qualité · <kbd>V</kbd> distance de vue · <kbd>Échap</kbd> pause</li>
       </ul>
+      <label class="reglage">
+        <span class="mono">Distance de vue</span>
+        <select id="vue" aria-label="Distance de vue"></select>
+      </label>
       <form class="ailleurs" id="ailleurs">
         <label>
           <span class="mono">Ailleurs en France</span>
@@ -45,9 +49,10 @@
         </label>
         <label class="ailleurs__adresse">
           <span class="mono">ou une adresse</span>
-          <input id="adresse" type="search" placeholder="12 rue de la Paix, Paris" autocomplete="off" spellcheck="false">
+          <input id="adresse" type="search" placeholder="12 rue de la Paix, Paris" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false">
+          <ul class="suggestions" id="suggestions" role="listbox" aria-label="Adresses proposées" hidden></ul>
         </label>
-        <button type="submit">Y aller</button>
+        <button type="button" id="y-aller">Y aller</button>
       </form>
       <p class="menu__note" id="note"></p>
     </div>

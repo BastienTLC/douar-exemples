@@ -5,10 +5,12 @@ Un jeu de blocs dont le monde est un vrai lieu de France. Le jeu existe déjà :
 monde était tiré au hasard ; ici il est lu dans l'API Douar : le relief, les bâtiments, les arbres,
 les routes et l'eau d'un carré de 384 m, **un bloc pour un mètre**.
 
-- ZQSD / WASD marcher, Espace sauter, Maj courir, F voler (Espace monter, C descendre).
-- Clic casser, clic droit poser, 1 à 9 ou la molette choisir un bloc, T avancer l'heure, G la qualité.
+- ZQSD / WASD marcher, Espace sauter, Maj courir ; mode créatif : deux appuis sur Espace (ou F) pour
+  voler, Espace monter, C descendre, deux appuis de nouveau pour se poser.
+- Clic casser, clic droit poser, 1 à 9 ou la molette choisir un bloc, T avancer l'heure, G la qualité,
+  V la distance de vue (64 m à tout le carré, aussi dans le menu et par `?vue=128`).
 - `?ville=quimper` (ou `mont-saint-michel`, `paris`, `saint-malo`, `carcassonne`, `etretat`,
-  `chamonix`) choisit le lieu ; le menu prend aussi une adresse (`?lieu=longitude,latitude`).
+  `chamonix`) choisit le lieu ; le menu prend aussi une adresse, proposée dès les premières lettres (`?lieu=longitude,latitude`).
 - Un ordinateur avec une souris ou un pavé tactile : le jeu capture le pointeur.
 
 La première visite d'un lieu peut prendre jusqu'à une minute (Douar bâtit ses tuiles à partir des

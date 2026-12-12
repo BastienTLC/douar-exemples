@@ -33,12 +33,20 @@ h1 { margin: 0 0 6px; font-size: 30px; font-weight: 300; letter-spacing: -0.02em
 .jouer { display: block; width: 100%; padding: 13px; border: 0; background: var(--vif); color: #14261c; font: 600 16px var(--texte); letter-spacing: 0.02em; cursor: pointer; }
 .jouer:hover { filter: brightness(1.08); }
 .jouer:focus-visible, .ailleurs :focus-visible { outline: 2px solid var(--encre); outline-offset: 2px; }
-.touches { list-style: none; margin: 16px 0 18px; padding: 0; font-size: 12px; line-height: 2; opacity: 0.86; }
+.touches { list-style: none; margin: 16px 0 12px; padding: 0; font-size: 12px; line-height: 2; opacity: 0.86; }
 kbd { display: inline-block; min-width: 1.7em; margin: 0 1px; padding: 0 5px; border: 1px solid var(--filet); font: inherit; line-height: 1.5; text-align: center; }
 .ailleurs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid var(--filet); }
 .ailleurs label { display: grid; gap: 4px; }
 .ailleurs label span { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.62; }
-.ailleurs__adresse { flex: 1; min-width: 160px; }
+.ailleurs__adresse { flex: 1; min-width: 160px; position: relative; }
+.suggestions { position: absolute; left: 0; right: 0; top: 100%; z-index: 2; margin: 2px 0 0; padding: 0; list-style: none; max-height: 216px; overflow: auto; background: #101a15; border: 1px solid var(--filet); }
+.suggestions li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 7px 10px; font-size: 13.5px; cursor: pointer; }
+.suggestions li b { font-weight: 500; }
+.suggestions li span { font-size: 12px; opacity: 0.65; text-transform: none; letter-spacing: 0; }
+.suggestions li:hover, .suggestions li[aria-selected="true"] { background: rgba(200, 240, 74, 0.16); }
+.reglage { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; }
+.reglage span { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.62; }
+.reglage select { height: 30px; padding: 0 8px; border: 1px solid var(--filet); background: rgba(255, 255, 255, 0.06); color: inherit; font: 400 13px var(--texte); border-radius: 0; }
 .ailleurs select, .ailleurs input, .ailleurs button { height: 34px; padding: 0 10px; border: 1px solid var(--filet); background: rgba(255, 255, 255, 0.06); color: inherit; font: 400 14px var(--texte); border-radius: 0; }
 .ailleurs input { width: 100%; }
 .ailleurs button { cursor: pointer; }

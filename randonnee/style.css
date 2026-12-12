@@ -1,0 +1,97 @@
+/* Randonnée : la carte en plein cadre, la fiche de la trace à gauche, le profil en bas. */
+:root {
+  --encre: #16221b; --papier: rgba(255, 255, 255, 0.9); --papier-plein: #fff; --filet: rgba(22, 34, 27, 0.14);
+  --vif: #ff2e88; --profil: 148px;
+  --mono: ui-monospace, "Geist Mono", SFMono-Regular, Menlo, monospace;
+  --texte: "Geologica", ui-sans-serif, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { background: #16221b; color: var(--encre); font: 400 14px/1.35 var(--texte); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+#carte { position: fixed; inset: 0 0 var(--profil) 0; }
+#carte canvas { display: block; width: 100%; height: 100%; }
+#carte.trace canvas { cursor: crosshair; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--encre); outline-offset: 2px; }
+.etiquette { margin: 0; font: 500 10px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.62; }
+
+/* ---------------------------------------------------------------- la fiche */
+.fiche { position: fixed; z-index: 3; top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); width: 286px; max-height: calc(100% - var(--profil) - 20px); overflow: auto; padding: 12px 14px 14px; background: var(--papier); border: 1px solid var(--filet); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.fiche__tete { display: flex; align-items: center; justify-content: space-between; }
+.plier { width: 24px; height: 24px; padding: 0; border: 1px solid var(--filet); background: none; font: 500 14px/1 var(--mono); }
+.etape { width: 100%; margin: 8px 0 0; padding: 6px 8px; border: 1px solid var(--filet); background: var(--papier-plein); font-size: 13px; }
+.nom { width: 100%; margin: 6px 0 10px; padding: 2px 0; border: 0; border-bottom: 1px solid transparent; background: none; font: 500 19px/1.25 var(--texte); letter-spacing: -0.01em; text-overflow: ellipsis; }
+.nom:hover, .nom:focus { border-bottom-color: var(--filet); outline: none; }
+.chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 0; background: var(--filet); border: 1px solid var(--filet); }
+.chiffres div { padding: 7px 9px 8px; background: var(--papier-plein); }
+.chiffres dt { font: 500 10px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; }
+.chiffres dd { margin: 0; font: 500 17px/1.25 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.note { margin: 8px 0 0; font-size: 12px; line-height: 1.4; opacity: 0.75; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0; }
+.actions button, .outils button { padding: 8px 6px; border: 1px solid var(--encre); background: var(--papier-plein); font-size: 13px; line-height: 1.2; transition: background 120ms, color 120ms; }
+.actions button:hover, .outils button:hover { background: var(--encre); color: #fff; }
+.actions button[aria-pressed="true"], .outils .fort { background: var(--encre); color: #fff; }
+button:disabled { opacity: 0.4; pointer-events: none; }
+.reglage { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.choix { display: flex; border: 1px solid var(--filet); }
+.choix button { padding: 5px 10px; border: 0; background: var(--papier-plein); font-size: 12px; }
+.choix button + button { border-left: 1px solid var(--filet); }
+.choix button[aria-pressed="true"] { background: var(--encre); color: #fff; }
+.coche { display: flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.coche input { width: 15px; height: 15px; margin: 0; accent-color: var(--encre); }
+.legende { display: flex; gap: 2px; margin: 8px 0 0; padding: 0; list-style: none; font: 500 9.5px/1.3 var(--mono); }
+.legende li { flex: 1; padding-top: 7px; border-top: 5px solid; text-align: center; white-space: nowrap; }
+.fiche.pliee #fiche-corps { display: none; }
+
+/* ---------------------------------------------------------------- la barre du traceur */
+.outils { position: fixed; z-index: 3; top: calc(10px + env(safe-area-inset-top)); left: 310px; right: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 10px; background: var(--papier); border: 1px solid var(--filet); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); width: fit-content; max-width: calc(100% - 320px); }
+.outils button { padding: 6px 10px; }
+.outils .coche { margin-right: 6px; }
+.outils__etat { flex-basis: 100%; margin: 0; font: 400 12px/1.4 var(--mono); opacity: 0.75; }
+.outils__etat:empty { display: none; }
+
+/* ---------------------------------------------------------------- le profil */
+.profil { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; height: var(--profil); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--papier-plein); border-top: 1px solid var(--filet); }
+.profil canvas { display: block; width: 100%; height: 100%; color: var(--encre); cursor: crosshair; touch-action: none; }
+.profil__vide { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 0 24px; text-align: center; font: 400 12px/1.5 var(--mono); opacity: 0.7; pointer-events: none; }
+.credit { position: fixed; z-index: 2; right: 0; bottom: var(--profil); margin: 0; padding: 3px 8px; background: rgba(255, 255, 255, 0.72); font: 400 10px/1.5 var(--mono); }
+.credit a { color: inherit; }
+
+/* ---------------------------------------------------------------- ce qui se pose sur la carte */
+#epingles { position: fixed; inset: 0 0 var(--profil) 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.epingle { position: absolute; left: 0; top: 0; will-change: transform; }
+.epingle > * { position: absolute; transform: translate(-50%, -50%); }
+.pastille { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; background: var(--encre); color: #fff; font: 600 11px/1 var(--mono); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
+.pastille--depart { background: #2f9e44; }
+.pastille--arrivee { background: var(--encre); }
+.pastille--point { width: 18px; height: 18px; background: var(--vif); pointer-events: auto; cursor: grab; touch-action: none; }
+.pastille--point.libre { background: #fff; border-color: var(--vif); color: var(--vif); }
+.pastille--point:active { cursor: grabbing; }
+.curseur { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #fff; background: var(--vif); box-shadow: 0 0 0 1.5px var(--encre), 0 2px 8px rgba(0, 0, 0, 0.5); }
+.viseur { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--vif); background: rgba(255, 255, 255, 0.35); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.viseur.libre { border-color: #fff; }
+.repere { transform: translate(-50%, -100%) !important; padding: 2px 6px 3px; margin-top: -8px; background: var(--papier-plein); border: 1px solid var(--encre); font: 500 11px/1.3 var(--texte); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------------------------------------------------------------- dépôt d'un fichier, attente */
+.depot { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: rgba(22, 34, 27, 0.72); color: #fff; pointer-events: none; }
+.depot p { margin: 0; padding: 26px 34px; border: 2px dashed #fff; font: 500 15px/1.4 var(--mono); }
+.attente { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: #16221b; color: #eef3ef; transition: opacity 500ms; }
+.attente p { margin: 0; padding: 0 24px; text-align: center; font: 500 13px/1.5 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.attente.finie { opacity: 0; pointer-events: none; }
+
+/* La boîte de recherche du SDK, rangée en haut à droite. */
+.douar-search { z-index: 3; }
+
+@media (max-width: 720px) {
+  :root { --profil: 118px; }
+  .fiche { width: auto; right: calc(10px + env(safe-area-inset-right)); padding: 9px 11px 10px; }
+  .nom { font-size: 16px; margin: 2px 0 8px; }
+  .chiffres { grid-template-columns: repeat(3, 1fr); }
+  .chiffres dd { font-size: 14px; }
+  .outils { left: 10px; right: 10px; top: auto; bottom: calc(var(--profil) + 26px); max-width: none; width: auto; }
+  .credit { font-size: 8.5px; }
+  .douar-search { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .attente { transition: none; } }

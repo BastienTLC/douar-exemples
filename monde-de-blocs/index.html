@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1410">
+<title>Monde de blocs · exemple Douar</title>
+<meta name="description" content="Un jeu de blocs dont le monde est un vrai lieu de France : relief, bâtiments, arbres, routes et eau lus dans l'API Douar, un bloc pour un mètre.">
+<link rel="canonical" href="https://bastientlc.github.io/douar-exemples/monde-de-blocs/">
+<link rel="icon" href="https://douar.parcelx.fr/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Le monde de blocs"></canvas>
+<div id="ui"></div>
+
+<div class="hud" id="hud" hidden>
+  <p class="hud__lieu" id="lieu">…</p>
+  <p class="hud__ligne mono" id="position"></p>
+</div>
+<p class="credit mono">Données IGN · LiDAR HD, BD TOPO, CoSIA · via <a href="https://douar.parcelx.fr/" target="_blank" rel="noopener">Douar</a></p>
+<div class="annonce mono" id="annonce"></div>
+
+<!-- Le chargement, puis la pause : cliquer sur « Jouer » capture la souris, Échap la rend. -->
+<div class="menu" id="menu">
+  <div class="menu__boite">
+    <h1>Monde de blocs</h1>
+    <p class="menu__etat" id="etat">Lecture du terrain…</p>
+    <div class="menu__barre" id="barre"><i></i></div>
+    <p class="menu__note" id="patience" hidden>Première visite de ce lieu : Douar prépare ses tuiles à partir des données de l’IGN, jusqu’à une minute. Les visites suivantes prennent quelques secondes.</p>
+
+    <div id="pret" hidden>
+      <p class="menu__ou"><b id="ou"></b><span class="mono" id="mesures"></span></p>
+      <button class="jouer" id="jouer" type="button">Jouer</button>
+      <ul class="touches mono">
+        <li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> marcher · <kbd>Espace</kbd> sauter · <kbd>Maj</kbd> courir</li>
+        <li><kbd>F</kbd> voler (<kbd>Espace</kbd> monter, <kbd>C</kbd> descendre)</li>
+        <li>clic casser · clic droit poser · <kbd>1</kbd>–<kbd>9</kbd> ou molette choisir un bloc</li>
+        <li><kbd>T</kbd> avancer l'heure · <kbd>G</kbd> qualité · <kbd>Échap</kbd> pause</li>
+      </ul>
+      <form class="ailleurs" id="ailleurs">
+        <label>
+          <span class="mono">Ailleurs en France</span>
+          <select id="ville" aria-label="Choisir un lieu"></select>
+        </label>
+        <label class="ailleurs__adresse">
+          <span class="mono">ou une adresse</span>
+          <input id="adresse" type="search" placeholder="12 rue de la Paix, Paris" autocomplete="off" spellcheck="false">
+        </label>
+        <button type="submit">Y aller</button>
+      </form>
+      <p class="menu__note" id="note"></p>
+    </div>
+  </div>
+</div>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

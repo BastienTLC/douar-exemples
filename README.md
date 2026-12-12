@@ -8,6 +8,7 @@ fichiers. Ils sont publiés sur GitHub Pages et affichés dans la page
 | exemple | ce qu'il montre | en ligne |
 |---|---|---|
 | [`jeu-de-piste/`](jeu-de-piste/) | un personnage glTF animé qui marche dans une vraie ville et ramasse des balises : thème « aventure », manette, caméra qui suit | [jouer](https://bastientlc.github.io/douar-exemples/jeu-de-piste/) |
+| [`monde-de-blocs/`](monde-de-blocs/) | un jeu de blocs existant (three.js) dont le monde devient un vrai lieu, un bloc pour un mètre : relief, bâti, arbres et nature du sol lus par l'API HTTP, sans la carte du SDK | [jouer](https://bastientlc.github.io/douar-exemples/monde-de-blocs/) |
 
 ## Lancer en local
 
@@ -30,8 +31,8 @@ Le SDK n'est pas sur le registre npm : il s'installe depuis son adresse,
    trouvé tout seul par `vite.config.ts`.
 2. Lire l'adresse de l'API et la clé dans `import.meta.env.VITE_DOUAR_API` et
    `import.meta.env.VITE_DOUAR_KEY`, comme `jeu-de-piste/main.ts`.
-3. N'utiliser que ce que le SDK publie (`import … from '@parcelx/douar'`) : un exemple doit pouvoir
-   se copier dans un autre projet.
+3. N'utiliser que ce que le SDK publie (`import … from '@parcelx/douar'`) : ou l'API HTTP documentée, comme
+   `monde-de-blocs/douar.ts` : un exemple doit pouvoir se copier dans un autre projet.
 4. L'ajouter au tableau ci-dessus et à la liste de `index.html`.
 
 ## Publication
@@ -44,3 +45,6 @@ Le SDK n'est pas sur le registre npm : il s'installe depuis son adresse,
 
 Les cartes affichent des données de l'IGN (LiDAR HD, RGE ALTI, BD ORTHO, BD TOPO), sous Licence
 Ouverte Etalab 2.0. L'usage du SDK et de l'API Douar demande une clé.
+
+`monde-de-blocs/jeu/` contient [BLOCKWORLD](https://github.com/L1vsun/BLOCKWORLD) et three.js, sous
+licence MIT (textes dans le dossier).

@@ -373,6 +373,18 @@ async function ouvrir(id: number) {
   if (ouverte === id) await montrer('sol');
 }
 
+// ---------------------------------------------------------------- le bandeau
+/** Fermé, il le reste le temps de la visite (le stockage peut être refusé dans un cadre). */
+function bandeau() {
+  const b = $('bandeau');
+  try { b.hidden = sessionStorage.getItem('bandeau') === 'ferme'; } catch { /* il s'affiche */ }
+  $('bandeau-fermer').addEventListener('click', () => {
+    b.hidden = true;
+    leverVoile();   // la carte change de taille : l'image posée dessus ne tomberait plus en face
+    try { sessionStorage.setItem('bandeau', 'ferme'); } catch { /* rien à retenir */ }
+  });
+}
+
 // ---------------------------------------------------------------- départ
 /** Montre toute la zone, vue de haut. */
 function cadrer(x: number, y: number, z: number, d: number, duree: number) {
@@ -447,4 +459,5 @@ async function demarrer() {
   await aller(l.x, l.y, 0);
 }
 
+bandeau();
 void demarrer();

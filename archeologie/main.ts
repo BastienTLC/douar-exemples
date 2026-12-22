@@ -90,18 +90,19 @@ let releve: { c: Carre; relief: Float32Array } | null = null;
 
 const attendre = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 /**
- * Ce qui fait la vue (le relief ; avec la forêt, aussi les arbres et la photo) est presque tout chargé, ou `max` ms ont passé. L'événement `idle` du SDK attend tout, jusqu'au
- * bâti de l'horizon : ici, seul compte ce qu'on va montrer.
+ * Ce qui fait la vue (le relief ; avec la forêt, aussi les arbres et la photo) est presque tout chargé.
+ * L'événement `idle` du SDK attend tout, jusqu'au bâti de l'horizon : ici, seul compte ce qu'on va montrer.
  */
+function prete(v: 'foret' | 'sol'): boolean {
+  const p = map.progress.layers;
+  return p.terrain.wanted > 0 && (v === 'sol' ? ['terrain'] as const : ['terrain', 'points', 'imagery'] as const)
+    .every((k) => p[k].loaded + p[k].failed >= 0.96 * p[k].wanted);
+}
+/** Attend que la vue soit prête, `max` ms au plus. */
 async function complete(v: 'foret' | 'sol', max: number) {
-  const couches = v === 'sol' ? ['terrain'] as const : ['points', 'imagery', 'terrain'] as const;
   const fin = performance.now() + max;
   await attendre(400);   // la carte a demandé ses tuiles
-  while (performance.now() < fin) {
-    const p = map.progress.layers;
-    if (couches.every((k) => p[k].loaded + p[k].failed >= 0.96 * p[k].wanted) && p[couches[0]].wanted) return;
-    await attendre(120);
-  }
+  while (performance.now() < fin && !prete(v)) await attendre(120);
 }
 
 // ---------------------------------------------------------------- forêt ou sol nu
@@ -109,13 +110,14 @@ async function montrer(v: 'foret' | 'sol', fondu = true) {
   if (v === vue) return;
   vue = v;
   for (const b of document.querySelectorAll<HTMLButtonElement>('#vue button')) b.setAttribute('aria-pressed', String(b.dataset.vue === v));
-  const image = fondu && !calme ? await map.toCanvas().catch(() => null) : null;
+  // Une vue à moitié chargée ferait une image trouée : on passe alors sans effet.
+  const image = fondu && !calme && prete(v === 'sol' ? 'foret' : 'sol') ? await map.toCanvas().catch(() => null) : null;
   if (vue !== v) return;
   const dissoudre = image && poserVoile(image);
   map.set(VUES[v]);
   await map.setShader('terrain', v === 'sol' ? SOL : null);
   tracer();
-  if (dissoudre) { await complete(v, 9000); await dissoudre(); }
+  if (dissoudre) { await complete(v, 15000); await dissoudre(); }
 }
 
 /** Pose l'image de la vue par-dessus la carte ; la fonction rendue l'efface grain par grain, du centre vers les bords. */
@@ -216,7 +218,7 @@ async function chercher(x: number, y: number) {
     lister();
     tracer();
     // La forêt a le temps d'être vue avant de disparaître.
-    await complete('foret', 12000);
+    await complete('foret', 20000);
     signal.throwIfAborted();
     await montrer('sol');
   } catch (e) {
@@ -338,12 +340,15 @@ async function ouvrir(id: number) {
   tracer();
   if (meme) return;
   const petit = matchMedia('(max-width: 720px)').matches, distance = Math.max(130, p.diametre * (petit ? 3.6 : 2.5)), cap = 20;
-  // Sur téléphone, la fiche couvre le bas de la carte : on vise en deçà de la forme, qui monte dans l'image.
-  const recul = petit ? 0.24 * distance : 0, vx = p.x - recul * Math.sin((cap * Math.PI) / 180), vy = p.y - recul * Math.cos((cap * Math.PI) / 180);
+  // La fiche couvre le bas de la carte sur téléphone, la gauche ailleurs : on vise à côté de la forme, pour qu'elle
+  // tombe au milieu de ce qui reste visible (à cette distance, un pixel vaut à peu près 0,93 × distance / hauteur).
+  const recul = petit ? 0.24 * distance : 0, cote = petit ? 0 : (167 * 0.93 * distance) / innerHeight;
+  const sin = Math.sin((cap * Math.PI) / 180), cos = Math.cos((cap * Math.PI) / 180);
+  const vx = p.x - recul * sin - cote * cos, vy = p.y - recul * cos + cote * sin;
   const vol = map.flyTo({ target: [vx, vy, map.groundHeight(p.x, p.y) ?? (await map.queryElevation(...toWgs84(p.x, p.y)))], distance, bearing: cap, pitch: -42, duration: 1800 });
   await montrer('foret', false);
   await vol;
-  await complete('foret', 5000);
+  await complete('foret', 10000);
   if (ouverte === id) await montrer('sol');
 }
 

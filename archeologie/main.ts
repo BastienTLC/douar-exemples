@@ -34,15 +34,21 @@ const LIEUX: { nom: string; x: number; y: number; cote: 1000 | 2000 }[] = [
 
 // Un téléphone n'a pas la mémoire d'un ordinateur : même finesse, mais moins de tuiles gardées et 2 pixels par point.
 const TACTILE = matchMedia('(pointer: coarse)').matches;
+// Rien que du LiDAR : ni eau, ni routes, ni volumes de bâtiments. Chaque tuile de 500 m de ces couches demande
+// plusieurs requêtes à l'IGN (BD TOPO, modèles de surface) la première fois, pour un décor qu'on ne regarde pas.
+// Et pas d'horizon : ce qui est tout entier dans la brume n'est ni demandé, ni dessiné. La portée est de 600 m
+// (`viewDistance`), ou d'une fois et demie la hauteur de la caméra : vu de haut, juste de quoi tenir le carré.
 const COMMUN: Partial<Settings> = {
-  terrain: 'mesh', buildings: 'mesh', roads: 'hidden', water: 'mesh', labels: 'hidden',
-  appearFx: 'none', adaptive: false, budgetMB: TACTILE ? 512 : 1536, maxDpr: TACTILE ? 2 : 3, edl: false, fog: 0, distanceFog: false,
+  terrain: 'mesh', roads: 'hidden', water: 'hidden', labels: 'hidden',
+  appearFx: 'none', adaptive: false, budgetMB: TACTILE ? 512 : 1536, maxDpr: TACTILE ? 2 : 3, edl: false,
+  fog: 0, distanceFog: true, viewDistance: 600, viewHeight: 1.5, fogDepth: 0.25,
   skyColor: '#04090c', fogColor: '#04090c', orthoVivid: 0.2,
 };
-// Le plus fin que Douar sache servir, dans les deux vues : tous les points, et le relief jusqu'à 0,5 m de près.
+// Le plus fin que Douar sache servir : le relief jusqu'à 0,5 m, et de près tous les points (voir `finesse`).
+// Les bâtiments sont dans le nuage de points de la forêt, déjà chargé ; le sol nu s'en passe.
 const VUES: Record<'foret' | 'sol', Partial<Settings>> = {
-  foret: { vegetation: 'points', colorMode: 'ortho', quality: 'ultra', edl: true, edlStrength: 0.4, exposure: 1.75 },
-  sol: { vegetation: 'hidden', colorMode: 'shaded', quality: 'ultra', edl: false, exposure: 1 },
+  foret: { vegetation: 'points', buildings: 'points', colorMode: 'ortho', edl: true, edlStrength: 0.4, exposure: 1.75 },
+  sol: { vegetation: 'hidden', buildings: 'hidden', colorMode: 'shaded', edl: false, exposure: 1 },
 };
 
 /**
@@ -88,6 +94,21 @@ let enCours: AbortController | null = null;
 /** Le relief local du dernier carré cherché : les vignettes y sont découpées. */
 let releve: { c: Carre; relief: Float32Array } | null = null;
 
+/** Sous cette distance (m), la forêt montre tous ses points ; au-dessus, un sur quatre suffit à l'œil. */
+const PRES = 500;
+/**
+ * La qualité de la vue. Le sol nu reste au plus fin : son relief est déjà lu pour la recherche. La forêt vue de
+ * haut demanderait en `ultra` bien plus de tuiles de points, chacune lue à l'IGN la première fois.
+ */
+function finesse(v: 'foret' | 'sol', distance: number): Partial<Settings> {
+  return { quality: v === 'sol' || distance < PRES ? 'ultra' : 'high' };
+}
+/** La qualité suit la caméra ; un peu de jeu autour du seuil, pour ne pas hésiter. */
+function suivre() {
+  const { quality } = finesse(vue, map.controls.focusDist * (map.settings.quality === 'ultra' ? 0.85 : 1));
+  if (quality !== map.settings.quality) map.set({ quality });
+}
+
 const attendre = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 /**
  * Ce qui fait la vue (le relief ; avec la forêt, aussi les arbres et la photo) est presque tout chargé.
@@ -114,7 +135,7 @@ async function montrer(v: 'foret' | 'sol', fondu = true) {
   const image = fondu && !calme && prete(v === 'sol' ? 'foret' : 'sol') ? await map.toCanvas().catch(() => null) : null;
   if (vue !== v) return;
   const dissoudre = image && poserVoile(image);
-  map.set(VUES[v]);
+  map.set({ ...VUES[v], ...finesse(v, map.controls.focusDist) });
   await map.setShader('terrain', v === 'sol' ? SOL : null);
   tracer();
   if (dissoudre) { await complete(v, 15000); await dissoudre(); }
@@ -404,7 +425,7 @@ async function demarrer() {
     map = await DouarMap.create({
       container: 'carte', apiUrl: API_URL, accessKey: API_KEY, theme: 'dark', loader: false,
       center: toWgs84(l.x, l.y), elevation: 150, distance: l.cote * 1.45, bearing: 0, pitch: -52,
-      settings: { ...COMMUN, ...VUES.foret },
+      settings: { ...COMMUN, ...VUES.foret, ...finesse('foret', l.cote * 1.45) },
     });
   } catch (e) {
     attenteTexte.textContent = e instanceof UnsupportedError
@@ -415,6 +436,7 @@ async function demarrer() {
   }
   map.on('error', (e) => { attenteTexte.textContent = e.message; attente.classList.remove('finie'); prevenir('erreur', e.message); });
   map.on('render', placer);
+  map.on('render', suivre);
   addSearchControl(map, { position: 'top-right', placeholder: 'Aller à une commune, une forêt…', flyOptions: { distance: 1500, pitch: -52 } });
   brancher();
   $<HTMLSelectElement>('lieux').value = String(LIEUX.indexOf(l));

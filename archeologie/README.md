@@ -41,8 +41,12 @@ du patrimoine), et une découverte se signale au service régional de l'archéol
 
 ## La finesse
 
-- **La carte** est en qualité `ultra`, à la densité de pixels de l'écran. Le SDK choisit le niveau du
-  relief selon la distance : de près, la maille descend à 0,5 m, le plus fin que Douar serve.
+- **La carte** est en qualité `ultra` pour le sol nu, et pour la forêt à moins de 500 m ; vue de plus haut,
+  la forêt passe en `high`. Le SDK choisit le niveau du relief selon la distance : de près, la maille
+  descend à 0,5 m, le plus fin que Douar serve.
+- **Rien que du LiDAR**, pour ménager les serveurs de l'IGN : ni eau, ni routes, ni volumes de bâtiments
+  (ceux de la forêt sont dans le nuage de points). L'horizon est court (`distanceFog`, `viewDistance: 600`,
+  `viewHeight: 1.5`) : une tuile tout entière dans la brume n'est pas demandée.
 - **La fiche** d'une forme relit son terrain à 0,5 m et le redessine en grand.
 - **La recherche** se fait à 1 m : elle lisse le sol sur 3 m pour ignorer les souches, et lire tout le
   carré à 0,5 m demanderait quatre fois plus de requêtes.

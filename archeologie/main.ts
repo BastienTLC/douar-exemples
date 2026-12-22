@@ -90,11 +90,11 @@ let releve: { c: Carre; relief: Float32Array } | null = null;
 
 const attendre = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 /**
- * Ce qui fait la vue (le relief, ou les arbres et la photo) est presque tout chargé, ou `max` ms ont passé. L'événement `idle` du SDK attend tout, jusqu'au
+ * Ce qui fait la vue (le relief ; avec la forêt, aussi les arbres et la photo) est presque tout chargé, ou `max` ms ont passé. L'événement `idle` du SDK attend tout, jusqu'au
  * bâti de l'horizon : ici, seul compte ce qu'on va montrer.
  */
 async function complete(v: 'foret' | 'sol', max: number) {
-  const couches = v === 'sol' ? ['terrain'] as const : ['points', 'imagery'] as const;
+  const couches = v === 'sol' ? ['terrain'] as const : ['points', 'imagery', 'terrain'] as const;
   const fin = performance.now() + max;
   await attendre(400);   // la carte a demandé ses tuiles
   while (performance.now() < fin) {

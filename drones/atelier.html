@@ -1,0 +1,18 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Atelier des drones</title>
+<style>body{margin:0;background:#0b1115;color:#ebeff2;font:14px system-ui;height:100vh;display:grid;grid-template-rows:auto 1fr}nav{padding:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}canvas{width:100%;height:100%;display:block;min-height:0}main{min-height:0;position:relative}pre{position:absolute;left:8px;bottom:8px;margin:0;font-size:11px;opacity:.7}</style>
+<nav><select id="d"></select><label>régime <input id="r" type="range" min="0" max="1" step="0.01" value="0"></label></nav><main><canvas id="c"></canvas><pre id="i"></pre></main>
+<script type="module">
+// Aperçu d'un drone, en développement seulement : /drones/atelier.html?drone=ID&cap=215&haut=18&zoom=1&regime=0&fige=1
+import { AtelierDrones, Vitrine, dispositionVue } from './rendu/drone.ts';
+const q = new URLSearchParams(location.search), $ = (i) => document.getElementById(i);
+const modules = import.meta.glob('./flotte/*.ts'), drones = {};
+for (const [k, f] of Object.entries(modules)) { if (/forge|index/.test(k)) continue; try { for (const v of Object.values(await f())) if (v?.fiche && v?.construire) drones[v.fiche.id] = v; } catch (e) { console.error(k, e); } }
+const device = await (await navigator.gpu.requestAdapter()).requestDevice();
+device.addEventListener('uncapturederror', (e) => console.error(e.error.message));
+const disp = dispositionVue(device), at = new AtelierDrones(device, navigator.gpu.getPreferredCanvasFormat(), disp), v = new Vitrine(at, $('c'), disp);
+if (q.has('cap')) v.cap = +q.get('cap'); if (q.has('haut')) v.hauteur = +q.get('haut'); if (q.has('zoom')) v.zoom = +q.get('zoom'); if (q.has('fige')) v.tourne = false;
+$('d').innerHTML = Object.values(drones).map((d) => `<option value="${d.fiche.id}">${d.fiche.nom}</option>`).join('');
+const voir = (id) => { const d = drones[id] ?? Object.values(drones)[0], m = d.construire(), b = [0, 1, 2].map((k) => { let a = 1e9, z = -1e9; for (let i = k; i < m.positions.length; i += 3) { a = Math.min(a, m.positions[i]); z = Math.max(z, m.positions[i]); } return `${a.toFixed(3)}…${z.toFixed(3)}`; }); v.montrer(d); $('d').value = d.fiche.id; $('i').textContent = `${m.indices.length / 3} triangles · ${m.positions.length / 3} sommets · ${m.rotors.length} rotors\nx ${b[0]}  y ${b[1]}  z ${b[2]} m`; };
+$('d').onchange = () => voir($('d').value); $('r').oninput = () => (v.regime = +$('r').value); v.regime = $('r').value = +(q.get('regime') ?? 0);
+voir(q.get('drone')); window.pret = true;
+</script></html>

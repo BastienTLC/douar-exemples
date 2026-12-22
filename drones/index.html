@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04090c">
+<title>Drones · exemple Douar</title>
+<meta name="description" content="Planifier et simuler un vol de drone autonome sur le LiDAR HD de la France : trajectoires qui évitent bâtiments, arbres et câbles, LiDAR embarqué calculé en WebGPU, export GPX, KML, QGroundControl et DJI.">
+<link rel="canonical" href="https://bastientlc.github.io/douar-exemples/drones/">
+<link rel="icon" href="https://douar.parcelx.fr/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-etat="attente">
+<div id="carte" aria-label="Carte 3D de la zone de vol"></div>
+<div id="marqueurs"></div>
+
+<header class="barre">
+  <h1>Drones</h1>
+  <div id="recherche"></div>
+  <select id="lieux" aria-label="Lieux d’exemple"></select>
+  <span class="ressort"></span>
+  <div class="choix" id="camera" role="group" aria-label="Caméra">
+    <button type="button" data-camera="libre" aria-pressed="true">Libre</button>
+    <button type="button" data-camera="suivre" aria-pressed="false">Poursuite</button>
+    <button type="button" data-camera="bord" aria-pressed="false">À bord</button>
+    <button type="button" data-camera="dessus" aria-pressed="false">Dessus</button>
+  </div>
+  <div class="choix" id="style" role="group" aria-label="Fond de carte">
+    <button type="button" data-style="operation" aria-pressed="true">Opération</button>
+    <button type="button" data-style="terrain" aria-pressed="false">Photo</button>
+  </div>
+</header>
+
+<aside class="plan" id="plan" aria-label="Préparer le vol">
+  <button type="button" class="appareil" id="appareil" aria-haspopup="dialog">
+    <canvas id="apercu" aria-hidden="true"></canvas>
+    <span class="appareil__nom" id="appareil-nom"></span>
+    <span class="appareil__faits" id="appareil-faits"></span>
+    <span class="appareil__changer">Changer</span>
+  </button>
+
+  <section>
+    <div class="missions" id="missions" role="tablist" aria-label="Type de mission">
+      <button type="button" role="tab" data-mission="trajet"><svg viewBox="0 0 24 24"><path d="M5 19C5 9 19 15 19 5M5 19h.01M19 5h.01"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></svg>Trajet</button>
+      <button type="button" role="tab" data-mission="releve"><svg viewBox="0 0 24 24"><path d="M4 5h16M20 5v5H4v5h16v5H4"/></svg>Relevé</button>
+      <button type="button" role="tab" data-mission="inspection"><svg viewBox="0 0 24 24"><path d="M9 20V7h6v13M3 9c0-3 18-3 18 0s-18 3-18 0M3 15c0-3 18-3 18 0s-18 3-18 0"/></svg>Inspection</button>
+      <button type="button" role="tab" data-mission="suivi"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 5 4 8-9M3 21l5-6 5 4 8-9" /></svg>Suivi</button>
+      <button type="button" role="tab" data-mission="importee"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Fichier</button>
+    </div>
+    <p class="aide" id="aide"></p>
+    <div id="reglages"></div>
+  </section>
+
+  <details class="bloc" id="bloc-contraintes">
+    <summary>Contraintes <span id="resume-contraintes"></span></summary>
+    <div id="contraintes"></div>
+  </details>
+  <details class="bloc" id="bloc-imprevu">
+    <summary>Imprévus <span id="resume-imprevus">aucun</span></summary>
+    <p class="aide">Posez ce que la carte ignore. Seul le LiDAR du drone pourra le voir.</p>
+    <div class="grille4" id="imprevus">
+      <button type="button" data-sorte="grue">Grue</button>
+      <button type="button" data-sorte="nacelle">Nacelle</button>
+      <button type="button" data-sorte="cable">Câble</button>
+      <button type="button" data-sorte="ballon">Ballon</button>
+    </div>
+    <button type="button" class="ligne" id="surprendre">Un obstacle en travers de la route</button>
+    <button type="button" class="ligne" id="effacer-imprevus" hidden>Tout retirer</button>
+  </details>
+  <details class="bloc" id="bloc-couches">
+    <summary>Affichage</summary>
+    <div id="couches"></div>
+  </details>
+
+  <footer class="actions">
+    <button type="button" class="fort" id="voler" disabled>Décoller</button>
+    <button type="button" class="second" id="exporter" aria-haspopup="menu" aria-expanded="false" disabled>Exporter</button>
+    <div class="menu" id="menu-export" role="menu" hidden></div>
+  </footer>
+</aside>
+
+<aside class="cote" id="cote">
+  <canvas id="minicarte" aria-label="Zone vue de dessus"></canvas>
+  <section id="avant">
+    <h2>Avant le vol</h2>
+    <ol class="constats" id="constats"></ol>
+  </section>
+  <section id="pendant" hidden>
+    <p class="mode"><b id="mode"></b><span id="temps"></span></p>
+    <canvas id="horizon" aria-hidden="true"></canvas>
+    <div class="jauge"><span>Batterie</span><i><b id="jauge"></b></i><span class="chiffre" id="batterie"></span></div>
+    <canvas id="radar" aria-hidden="true"></canvas>
+    <p class="lecture" id="lecture"></p>
+    <ol class="journal" id="journal" aria-live="polite"></ol>
+  </section>
+</aside>
+
+<section class="bas" id="bas" aria-label="Profil du vol" hidden>
+  <div class="bas__tete">
+    <div class="commandes" id="commandes" hidden>
+      <button type="button" id="pause">Pause</button>
+      <button type="button" id="rythme" aria-label="Vitesse de la simulation">×1</button>
+      <button type="button" id="main" aria-pressed="false" title="Z S avant et arrière, Q D côtés, flèches pour la hauteur et le cap">Piloter</button>
+      <button type="button" id="rentrer">Rentrer</button>
+      <button type="button" id="arreter">Arrêter</button>
+    </div>
+    <dl class="chiffres" id="chiffres"></dl>
+    <span class="calcul" id="calcul"></span>
+  </div>
+  <div class="bas__profil"><canvas id="profil" aria-label="Altitude du vol, du sol et des obstacles"></canvas><div class="bulle" id="bulle" hidden></div></div>
+</section>
+
+<p class="consigne" id="consigne" hidden></p>
+<div class="etat" id="etat" role="status" hidden><span id="etat-texte"></span><i><b id="etat-barre"></b></i></div>
+<div class="depot" id="depot" hidden><p>Déposez une trace ou une mission</p><small>GPX, KML, KMZ, GeoJSON, plan QGroundControl, waypoints, CSV</small></div>
+<input type="file" id="fichier" hidden accept=".gpx,.kml,.kmz,.geojson,.json,.plan,.waypoints,.txt,.csv">
+
+<dialog class="hangar" id="hangar" aria-label="Choisir un appareil">
+  <nav id="hangar-liste"></nav>
+  <div class="hangar__scene"><canvas id="hangar-canvas"></canvas><label class="hangar__regime">Moteurs <input type="range" id="hangar-regime" min="0" max="1" step="0.01" value="0"></label></div>
+  <div class="hangar__fiche" id="hangar-fiche"></div>
+  <button type="button" class="fermer" id="hangar-fermer" aria-label="Fermer">×</button>
+</dialog>
+
+<p class="credit">IGN (LiDAR HD, BD ORTHO, BD TOPO, zones drones) · simulation, ne remplace pas la préparation officielle du vol · carte <a href="https://douar.parcelx.fr/" rel="noopener">Douar</a></p>
+<div class="attente" id="attente"><p id="attente-texte">Chargement de la carte…</p></div>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

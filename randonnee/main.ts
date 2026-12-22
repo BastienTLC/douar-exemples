@@ -16,7 +16,7 @@
 import { addSearchControl, apiClient, DouarMap, PRESETS, toWgs84, UnsupportedError, type Hit } from '@parcelx/douar';
 import { Chemins, type Accroche, type P3 } from './chemins';
 import { Profil } from './profil';
-// La trace de démonstration : de Cauterets à la brèche de Roland, par le Vignemale et Gavarnie.
+// La trace de démonstration : du pic d'Ardiden à la brèche de Roland, par le Vignemale.
 import DEMO from './traces/pyrenees.gpx?url';
 import { classeDePente, completerAltitudes, creerTrace, ecrireGpx, heures, km, lireFichier, mesurer, metres, nomDeFichier, penteA, PENTES, pointA, type Mesure, type Repere, type Trace } from './trace';
 
@@ -157,7 +157,7 @@ function ecrireFiche() {
   $('c-bas').textContent = ok ? metres(mesure.zMin) : '–';
   const note = $('note'), horsChemin = t?.libre?.some((l) => l === 1);
   const mots = [
-    ok && !mesure.complete && (cherche.has(t) ? 'Altitudes en cours de lecture…' : 'Des altitudes manquent (hors de France ?) : dénivelé partiel.'),
+    ok && !mesure.complete && (cherche.has(t) ? 'Altitudes en cours de lecture…' : 'Des altitudes manquent (hors de France, ou service de l’IGN saturé) : dénivelé partiel.'),
     ok && horsChemin && 'En rose pâle : hors des chemins connus.',
   ].filter(Boolean);
   note.hidden = !mots.length; note.textContent = mots.join(' ');
@@ -555,7 +555,7 @@ async function demarrer() {
     return;
   }
   traces = lu.traces; reperes = lu.reperes;
-  // Par défaut l'étape de Gavarnie, la dernière du fichier de démonstration.
+  // Par défaut l'étape de la brèche de Roland, la dernière du fichier de démonstration.
   courante = Math.min(traces.length - 1, Math.max(0, Number(params.get('etape') ?? (adresse === DEMO ? 4 : 1)) - 1));
   const t = trace(), milieu = t.x.length >> 1;
 

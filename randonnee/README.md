@@ -4,8 +4,8 @@ Un lecteur de traces GPX pour randonneurs, sur la carte 3D Douar : la trace drap
 LiDAR HD, son profil en long, son dénivelé, son temps de marche, un survol du parcours. Et un
 traceur d'itinéraire dont les points s'aimantent sur les chemins de l'IGN (BD TOPO).
 
-La trace de démonstration va de Cauterets à la brèche de Roland par le Vignemale et Gavarnie
-(quatre étapes, dans les Pyrénées). Le fichier n'a pas d'altitudes : elles sont lues dans le relief.
+La trace de démonstration va du pic d'Ardiden à la brèche de Roland par le Vignemale
+(quatre étapes, dans les Pyrénées). Ses altitudes viennent du RGE ALTI de l'IGN.
 
 - **Lire** : « Ouvrir un fichier », ou déposer un fichier sur la page (GPX, KML, GeoJSON).
   `?gpx=<adresse>` ouvre un fichier en ligne, `?etape=2` choisit la deuxième trace du fichier.

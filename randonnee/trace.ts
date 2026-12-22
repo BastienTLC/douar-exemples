@@ -133,6 +133,17 @@ export const classeDePente = (pente: number) => PENTES.findIndex((p) => Math.abs
 // ---------------------------------------------------------------- altitudes
 const ALTI = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json';
 const PAR_DEMANDE = 120, POINTS_MAX = 1800;
+const ESSAIS = 6;   // le service de l'IGN limite son débit (429) : on attend, puis on redemande
+
+async function demander(url: string, signal?: AbortSignal): Promise<number[]> {
+  for (let essai = 1; ; essai++) {
+    const r = await fetch(url, { signal });
+    if (r.ok) return ((await r.json()) as { elevations?: number[] }).elevations ?? [];
+    if (essai === ESSAIS || (r.status !== 429 && r.status < 500)) throw new Error(`Altimétrie : ${r.status}`);
+    // Un peu de hasard : les demandes refusées ensemble ne reviennent pas ensemble.
+    await new Promise((fini) => setTimeout(fini, 700 * essai * (1 + Math.random())));
+  }
+}
 
 /**
  * Donne une altitude aux points qui n'en ont pas. `sol(x, y)` la lit d'abord dans le relief que la carte a
@@ -158,10 +169,9 @@ export async function completerAltitudes(t: Trace, sol: (x: number, y: number) =
       const ll = lot.map((i) => toWgs84(t.x[i], t.y[i]));
       const url = `${ALTI}?lon=${ll.map((p) => p[0].toFixed(6)).join('|')}&lat=${ll.map((p) => p[1].toFixed(6)).join('|')}&resource=ign_rge_alti_wld&delimiter=|&zonly=true`;
       try {
-        const r = await fetch(url, { signal });
-        const { elevations } = (await r.json()) as { elevations?: number[] };
+        const elevations = await demander(url, signal);
         // −99999 : pas de donnée (hors de France).
-        lot.forEach((i, k) => { const z = elevations?.[k]; if (typeof z === 'number' && z > -1000) t.z[i] = z; });
+        lot.forEach((i, k) => { const z = elevations[k]; if (typeof z === 'number' && z > -1000) t.z[i] = z; });
       } catch { /* ce lot reste sans altitude : la mesure le dira incomplète */ }
     }
   };

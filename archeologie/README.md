@@ -37,7 +37,20 @@ du patrimoine), et une découverte se signale au service régional de l'archéol
 | `map.addSource()`, `addLayer({ type: 'line' })` | le tour des formes, drapé sur le relief |
 | `map.flyTo()`, `map.project()`, `map.pick()` | aller voir une forme, poser son numéro, lire le centre de la carte |
 | `addSearchControl(map)` | la recherche d'un lieu |
-| `GET /api/v1/terrain/13/{x}/{y}/children?depth=2` | le sol nu, par blocs de 250 m, une altitude par mètre ([API HTTP](https://douar.parcelx.fr/documentation/reference/api-http)) |
+| `GET /api/v1/terrain/{13,14}/{x}/{y}/children?depth=2` | le sol nu : une altitude par mètre pour chercher, une tous les 0,5 m pour un site ([API HTTP](https://douar.parcelx.fr/documentation/reference/api-http)) |
+
+## La finesse
+
+- **La carte** est en qualité `ultra`, à la densité de pixels de l'écran. Le SDK choisit le niveau du
+  relief selon la distance : de près, la maille descend à 0,5 m, le plus fin que Douar serve.
+- **La fiche** d'une forme relit son terrain à 0,5 m et le redessine en grand.
+- **La recherche** se fait à 1 m : elle lisse le sol sur 3 m pour ignorer les souches, et lire tout le
+  carré à 0,5 m demanderait quatre fois plus de requêtes.
+- `orthoHd` reste éteint : cette photo affinée par IA invente du détail, à ne pas mélanger à une recherche.
+
+La page ne parle qu'au SDK et à l'API Douar, et à des services publics ouverts pour le croisement et les
+cartes anciennes (Géoplateforme de l'IGN, Wikidata). Elle n'a pas de serveur à elle ; si un de ces
+services manque, la recherche marche quand même.
 
 ## Les fichiers
 

@@ -1,6 +1,6 @@
 // Archéologie : chercher des mottes, des enceintes et des tumulus sous la forêt, depuis le navigateur.
 //
-//   terrain.ts     le sol nu du carré (MNT LiDAR HD), une altitude par mètre, par l'API HTTP de Douar ;
+//   terrain.ts     le sol nu (MNT LiDAR HD) par l'API HTTP de Douar : à 1 m pour chercher, à 0,5 m pour un site ;
 //   moteur.ts      la détection, répartie entre plusieurs fils (ouvrier.ts, detecteur.ts) : rien ne part sur un serveur ;
 //   sources.ts     le croisement avec les sites recensés, les noms de lieux et les cartes anciennes ;
 //   ici            la carte et l'interface.
@@ -15,9 +15,10 @@
 //   - addSearchControl(map)             la recherche d'un lieu
 
 import { addSearchControl, apiClient, DouarMap, toWgs84, UnsupportedError, type Settings } from '@parcelx/douar';
+import { boucher, reliefLocal } from './detecteur';
 import { analyser } from './moteur';
 import { croiser, imageIgn, pister, type Piste } from './sources';
-import { carreAutour, lireSol, type Carre } from './terrain';
+import { carreAutour, lireSol, type Carre, type Pas } from './terrain';
 
 const API_URL: string | undefined = import.meta.env.VITE_DOUAR_API;
 const API_KEY: string = import.meta.env.VITE_DOUAR_KEY ?? '';
@@ -31,14 +32,16 @@ const LIEUX: { nom: string; x: number; y: number; cote: 1000 | 2000 }[] = [
   { nom: 'Le Camp Romain, Villiers-le-Duc (21)', x: 831885, y: 6747167, cote: 1000 },
 ];
 
+// Un téléphone n'a pas la mémoire d'un ordinateur : même finesse, mais moins de tuiles gardées et 2 pixels par point.
+const TACTILE = matchMedia('(pointer: coarse)').matches;
 const COMMUN: Partial<Settings> = {
   terrain: 'mesh', buildings: 'mesh', roads: 'hidden', water: 'mesh', labels: 'hidden',
-  appearFx: 'none', adaptive: false, budgetMB: 768, edl: false, fog: 0, distanceFog: false,
+  appearFx: 'none', adaptive: false, budgetMB: TACTILE ? 512 : 1536, maxDpr: TACTILE ? 2 : 3, edl: false, fog: 0, distanceFog: false,
   skyColor: '#04090c', fogColor: '#04090c', orthoVivid: 0.2,
 };
+// Le plus fin que Douar sache servir, dans les deux vues : tous les points, et le relief jusqu'à 0,5 m de près.
 const VUES: Record<'foret' | 'sol', Partial<Settings>> = {
-  foret: { vegetation: 'points', colorMode: 'ortho', quality: 'high', edl: true, edlStrength: 0.4, exposure: 1.75 },
-  // Le détail fin partout : c'est le relief qu'on est venu voir.
+  foret: { vegetation: 'points', colorMode: 'ortho', quality: 'ultra', edl: true, edlStrength: 0.4, exposure: 1.75 },
   sol: { vegetation: 'hidden', colorMode: 'shaded', quality: 'ultra', edl: false, exposure: 1 },
 };
 
@@ -106,7 +109,7 @@ async function montrer(v: 'foret' | 'sol', fondu = true) {
   if (v === vue) return;
   vue = v;
   for (const b of document.querySelectorAll<HTMLButtonElement>('#vue button')) b.setAttribute('aria-pressed', String(b.dataset.vue === v));
-  const image = fondu && !calme ? await map.toCanvas({ pixelRatio: 1 }).catch(() => null) : null;
+  const image = fondu && !calme ? await map.toCanvas().catch(() => null) : null;
   if (vue !== v) return;
   const dissoudre = image && poserVoile(image);
   map.set(VUES[v]);
@@ -118,7 +121,7 @@ async function montrer(v: 'foret' | 'sol', fondu = true) {
 /** Pose l'image de la vue par-dessus la carte ; la fonction rendue l'efface grain par grain, du centre vers les bords. */
 function poserVoile(image: HTMLCanvasElement): () => Promise<void> {
   const voile = $<HTMLCanvasElement>('voile'), ctx = voile.getContext('2d')!;
-  const W = (voile.width = image.width), H = (voile.height = image.height), G = 3;
+  const W = (voile.width = image.width), H = (voile.height = image.height), G = Math.round((2.5 * W) / map.canvas.clientWidth);
   ctx.drawImage(image, 0, 0);
   voile.style.display = 'block';
   const large = Math.ceil(W / G), haut = Math.ceil(H / G), n = large * haut, quand = new Float32Array(n);
@@ -225,15 +228,20 @@ async function chercher(x: number, y: number) {
   }
 }
 
-/** Le relief local autour d'une piste, dans les couleurs de la carte. */
-function vignette(p: Piste, px: number): HTMLCanvasElement {
-  const el = document.createElement('canvas'), { c, relief } = releve!, n = c.cote;
+const emprise = (p: Piste) => Math.max(60, p.diametre * 1.9);
+
+/** Peint le relief local (m, un point tous les `pas` mètres) autour d'une piste, dans les couleurs de la carte. */
+function vignette(p: Piste, px: number, { c, relief } = releve!, pas: Pas = 1): HTMLCanvasElement {
+  const el = document.createElement('canvas'), n = c.cote / pas;
   el.width = el.height = px;
-  const ctx = el.getContext('2d')!, im = ctx.createImageData(px, px), large = Math.max(60, p.diametre * 1.9);
-  const lire = (i: number, j: number) => relief[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))];
+  const ctx = el.getContext('2d')!, im = ctx.createImageData(px, px), large = emprise(p);
+  const lire = (x: number, y: number) => {
+    const u = Math.min(n - 1.001, Math.max(0, x / pas - 0.5)), v = Math.min(n - 1.001, Math.max(0, y / pas - 0.5)), i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j * n + i;
+    return (relief[k] * (1 - fu) + relief[k + 1] * fu) * (1 - fv) + (relief[k + n] * (1 - fu) + relief[k + n + 1] * fu) * fv;
+  };
   for (let b = 0; b < px; b++) for (let a = 0; a < px; a++) {
-    const i = Math.round(p.x - c.x0 + (a / px - 0.5) * large), j = Math.round(c.y0 + n - p.y + (b / px - 0.5) * large);
-    const h = lire(i, j), pente = (h - lire(i + 1, j + 1)) * 120, v = Math.max(-1, Math.min(1, h / 1.8)), k = (b * px + a) * 4;
+    const x = p.x - c.x0 + (a / px - 0.5) * large, y = c.y0 + c.cote - p.y + (b / px - 0.5) * large;
+    const h = lire(x, y), pente = ((h - lire(x + pas, y + pas)) * 120) / pas, v = Math.max(-1, Math.min(1, h / 1.8)), k = (b * px + a) * 4;
     im.data[k] = 118 + pente + (v > 0 ? 110 : 85) * v;
     im.data[k + 1] = 114 + pente + (v > 0 ? 75 : 72) * v;
     im.data[k + 2] = 106 + pente + (v > 0 ? 5 : 30) * v;
@@ -276,8 +284,21 @@ function lister() {
   if (map) placer();
 }
 
+/** Le même endroit, relu au plus fin (0,5 m) quand on ouvre la piste. */
+async function affiner(p: Piste, cadre: HTMLElement) {
+  const c = carreAutour(p.x, p.y, Math.ceil((emprise(p) + 125) / 125) * 125, 0.5);
+  try {
+    const { z } = boucher(await lireSol(apiClient(API_URL, API_KEY), c, new AbortController().signal, () => {}, 0.5), c.cote / 0.5);
+    const relief = reliefLocal(z, c.cote / 0.5, c.cote / 0.5, 28);
+    cadre.querySelector('canvas')!.replaceWith(vignette(p, Math.round(292 * Math.min(3, Math.max(2, devicePixelRatio))), { c, relief }, 0.5));
+    cadre.querySelector('figcaption')!.textContent = `Le sol nu, une mesure tous les 0,5 m (${Math.round(emprise(p))} m de côté)`;
+  } catch { /* l'image à 1 m reste */ }
+}
+
 function detail(p: Piste): HTMLElement {
-  const d = el('div', 'detail'), images = el('div', 'images');
+  const d = el('div', 'detail'), images = el('div', 'images'), sol = el('figure', 'sol');
+  sol.append(vignette(p, 584), el('figcaption', '', 'Le sol nu'));
+  void affiner(p, sol);
   const large = Math.max(200, p.diametre * 3);
   for (const [couche, legende, etendue] of [['photo', 'Photo', large], ['etatmajor', 'État-major, XIXᵉ', 1000], ['cassini', 'Cassini, XVIIIᵉ', 3000]] as const) {
     const f = el('figure'), im = el('img');
@@ -291,7 +312,7 @@ function detail(p: Piste): HTMLElement {
     i.style.setProperty('--v', `${Math.round(Math.min(1, v.valeur) * 100)}%`);
     mesures.append(el('span', '', v.nom), i, el('span', '', String(Math.round(Math.min(1, v.valeur) * 100))));
   }
-  d.append(el('p', '', `${p.connu ? `${p.titre}. ` : ''}${p.idee}.${p.doute ? ` Attention : ${p.doute}.` : ''}`), images, mesures);
+  d.append(el('p', '', `${p.connu ? `${p.titre}. ` : ''}${p.idee}.${p.doute ? ` Attention : ${p.doute}.` : ''}`), sol, images, mesures);
   if (p.connu) {
     const s = el('p', '', `Source : ${p.connu.source}`);
     s.style.marginTop = '10px';
@@ -316,7 +337,7 @@ async function ouvrir(id: number) {
   leverVoile();
   tracer();
   if (meme) return;
-  const petit = matchMedia('(max-width: 720px)').matches, distance = Math.max(170, p.diametre * (petit ? 4.6 : 3.4)), cap = 20;
+  const petit = matchMedia('(max-width: 720px)').matches, distance = Math.max(130, p.diametre * (petit ? 3.6 : 2.5)), cap = 20;
   // Sur téléphone, la fiche couvre le bas de la carte : on vise en deçà de la forme, qui monte dans l'image.
   const recul = petit ? 0.24 * distance : 0, vx = p.x - recul * Math.sin((cap * Math.PI) / 180), vy = p.y - recul * Math.cos((cap * Math.PI) / 180);
   const vol = map.flyTo({ target: [vx, vy, map.groundHeight(p.x, p.y) ?? (await map.queryElevation(...toWgs84(p.x, p.y)))], distance, bearing: cap, pitch: -42, duration: 1800 });

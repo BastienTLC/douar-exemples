@@ -11,6 +11,7 @@ fichiers. Ils sont publiés sur GitHub Pages et affichés dans la page
 | [`jeu-de-piste/`](jeu-de-piste/) | un personnage glTF animé qui marche dans une vraie ville et ramasse des balises : thème « aventure », manette, caméra qui suit | [jouer](https://bastientlc.github.io/douar-exemples/jeu-de-piste/) |
 | [`monde-de-blocs/`](monde-de-blocs/) | un jeu de blocs existant (three.js) dont le monde devient un vrai lieu, un bloc pour un mètre : relief, bâti, arbres et nature du sol lus par l'API HTTP, sans la carte du SDK | [jouer](https://bastientlc.github.io/douar-exemples/monde-de-blocs/) |
 | [`randonnee/`](randonnee/) | un lecteur de traces GPX pour randonneurs : profil, dénivelé, temps de marche, survol du parcours, et un traceur d'itinéraire aimanté sur les chemins de la BD TOPO (graphe et plus court chemin dans la page) | [ouvrir](https://bastientlc.github.io/douar-exemples/randonnee/) |
+| [`archeologie/`](archeologie/) | chercher des mottes, des camps et des enclos sous la forêt : les arbres se dissolvent, le sol nu LiDAR apparaît, et la page y cherche des formes fermées, puis les compare aux sites recensés et aux cartes anciennes (tout le calcul dans le navigateur) | [ouvrir](https://bastientlc.github.io/douar-exemples/archeologie/) |
 
 ## Lancer en local
 

@@ -1,0 +1,81 @@
+/* Archéologie : la carte en plein cadre, la recherche et ses pistes à gauche. */
+:root {
+  --fond: rgba(4, 9, 12, 0.86); --plein: #04090c; --encre: #ebeff2; --doux: #98a3aa; --filet: rgba(235, 239, 242, 0.16);
+  --vif: #bcf053; --or: #ffb547;
+  --mono: ui-monospace, "Geist Mono", SFMono-Regular, Menlo, monospace;
+  --texte: "Geologica", ui-sans-serif, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { color-scheme: dark; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--plein); color: var(--encre); font: 400 14px/1.4 var(--texte); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+#carte, #voile, #numeros { position: fixed; inset: 0; }
+#carte > canvas { display: block; width: 100%; height: 100%; }
+#voile { width: 100%; height: 100%; pointer-events: none; display: none; }
+#numeros { overflow: hidden; pointer-events: none; }
+button, select { font: inherit; color: inherit; border-radius: 0; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 2px solid var(--vif); outline-offset: 2px; }
+a { color: inherit; text-underline-offset: 2px; }
+
+.fiche { position: fixed; z-index: 3; top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); width: 324px; display: flex; flex-direction: column; background: var(--fond); border: 1px solid var(--filet); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.fiche header { padding: 14px 16px 0; }
+h1 { margin: 0; font: 500 20px/1.2 var(--texte); letter-spacing: -0.02em; }
+.fiche header p { margin: 4px 0 0; color: var(--doux); font-size: 13px; }
+.lancer { display: flex; gap: 8px; padding: 12px 16px 8px; }
+.fort { flex: 1; padding: 9px 12px; border: 0; background: var(--vif); color: #0f1703; font-weight: 500; }
+.fort:hover:not(:disabled) { background: #cdf776; }
+.choix { display: flex; border: 1px solid var(--filet); }
+.choix button { padding: 6px 11px; border: 0; background: none; font-size: 13px; color: var(--doux); }
+.choix button[aria-pressed="true"] { background: var(--encre); color: var(--plein); }
+#lieux { margin: 0 16px 10px; padding: 7px 8px; border: 1px solid var(--filet); background: transparent; font-size: 13px; }
+#lieux option { color: #111; }
+.avance { height: 2px; margin: 0 16px; background: var(--filet); }
+.avance i { display: block; height: 100%; width: 100%; background: var(--vif); transform: scaleX(0); transform-origin: left; transition: transform 200ms linear; }
+.etat { margin: 0; padding: 8px 16px; color: var(--doux); font: 400 12px/1.45 var(--mono); }
+.etat:empty { display: none; }
+
+.pistes { flex: 1; min-height: 0; margin: 0; padding: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(235, 239, 242, 0.3) transparent; list-style: none; border-top: 1px solid var(--filet); }
+.piste { border-bottom: 1px solid var(--filet); }
+.piste > button { display: grid; grid-template-columns: 64px 1fr; gap: 12px; width: 100%; padding: 10px 16px; border: 0; background: none; text-align: left; }
+.piste > button:hover { background: rgba(235, 239, 242, 0.06); }
+.piste canvas { display: block; width: 64px; height: 64px; }
+.piste b { display: block; font-weight: 500; }
+.piste small { display: block; color: var(--doux); font: 400 11.5px/1.5 var(--mono); }
+.piste .statut { color: var(--or); }
+.piste.connu .statut { color: var(--vif); }
+.piste.ouverte { background: rgba(235, 239, 242, 0.06); }
+.detail { padding: 0 16px 14px; font-size: 13px; }
+.detail p { margin: 0 0 8px; }
+.images { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin: 2px 0 10px; }
+.images figure { margin: 0; }
+.images img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: rgba(235, 239, 242, 0.08); }
+.images figcaption { margin-top: 3px; color: var(--doux); font: 400 10.5px/1.3 var(--mono); }
+.mesures { display: grid; grid-template-columns: auto 1fr 3ch; gap: 3px 8px; align-items: center; margin: 0; color: var(--doux); font: 400 11px/1.4 var(--mono); }
+.mesures i { height: 3px; background: var(--filet); }
+.mesures i::before { content: ""; display: block; height: 100%; width: var(--v); background: var(--encre); }
+.mesures span:last-of-type, .mesures span:nth-child(3n) { text-align: right; }
+.loi { margin: 0; padding: 10px 16px 12px; border-top: 1px solid var(--filet); color: var(--doux); font-size: 11.5px; line-height: 1.45; }
+
+.vue { position: fixed; z-index: 3; bottom: calc(18px + env(safe-area-inset-bottom)); left: calc(50% + 167px); transform: translateX(-50%); background: var(--fond); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.vue button { padding: 10px 20px; font-size: 14px; }
+.numero { position: absolute; left: 0; top: 0; min-width: 20px; height: 20px; margin: -10px 0 0 -10px; padding: 0 5px; display: grid; place-items: center; background: var(--or); color: #1b1002; font: 600 11px/1 var(--mono); }
+.numero.connu { background: var(--vif); color: #0f1703; }
+.credit { position: fixed; z-index: 2; right: 0; bottom: 0; margin: 0; padding: 3px 8px; background: rgba(4, 9, 12, 0.6); color: var(--doux); font: 400 10px/1.5 var(--mono); }
+.attente { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: var(--plein); }
+.attente p { margin: 0; padding: 0 24px; text-align: center; font: 500 13px/1.5 var(--mono); }
+/* Sans fondu : il se figerait pendant que la carte charge. */
+.attente.finie { display: none; }
+.douar-search { z-index: 3; }
+
+@media (max-width: 720px) {
+  .fiche { top: auto; right: 10px; width: auto; max-height: 46%; bottom: calc(26px + env(safe-area-inset-bottom)); }
+  .fiche header p, .loi { display: none; }
+  .fiche header { padding-top: 10px; }
+  .lancer { padding: 8px 16px; }
+  .vue { left: 50%; bottom: auto; top: calc(60px + env(safe-area-inset-top)); }
+  .credit { font-size: 8.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .avance i { transition: none; } }

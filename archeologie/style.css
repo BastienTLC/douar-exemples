@@ -25,13 +25,14 @@ a { color: inherit; text-underline-offset: 2px; }
 .bandeau { position: fixed; z-index: 8; inset: 0 0 auto; height: var(--bandeau); display: flex; align-items: stretch; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--vif); color: #0f1703; }
 .bandeau :focus-visible { outline-color: #0f1703; outline-offset: -4px; }
 .bandeau a { display: flex; align-items: center; text-decoration: none; }
-.bandeau__parcelx { flex: 1; min-width: 0; gap: 12px; padding: 0 16px; font-size: 15px; line-height: 1.25; }
-.bandeau .mark { flex: none; width: 28px; height: 28px; }
+.bandeau__sdk { flex: 1; min-width: 0; gap: 12px; padding: 0 16px; font-size: 15px; line-height: 1.25; }
+.bandeau .mark { flex: none; width: 28px; height: 28px; stroke: none; }
 .bandeau b { font-weight: 600; }
 .bandeau__bouton { flex: none; margin-left: 8px; padding: 9px 14px; background: #0f1703; color: var(--vif); font-size: 14px; font-weight: 500; white-space: nowrap; }
-.bandeau__parcelx:hover .bandeau__bouton { background: #263a08; }
-.bandeau__douar { padding: 0 16px; border-left: 1px solid rgba(15, 23, 3, 0.25); font-size: 13px; white-space: nowrap; }
-.bandeau .bandeau__douar:hover { text-decoration: underline; }
+.bandeau__sdk:hover .bandeau__bouton { background: #263a08; }
+.bandeau__lien { padding: 0 16px; border-left: 1px solid rgba(15, 23, 3, 0.25); font-size: 13px; line-height: 1.25; white-space: nowrap; }
+.bandeau__lien small { display: block; font-size: 12px; }
+.bandeau .bandeau__lien:hover small { text-decoration: underline; }
 .bandeau button { width: 44px; padding: 0; border: 0; border-left: 1px solid rgba(15, 23, 3, 0.25); background: none; font-size: 22px; line-height: 1; }
 .bandeau button:hover { background: rgba(15, 23, 3, 0.1); }
 
@@ -87,11 +88,11 @@ h1 { margin: 0; font: 500 20px/1.2 var(--texte); letter-spacing: -0.02em; }
 .attente.finie { display: none; }
 .douar-search { z-index: 3; }
 
-@media (max-width: 1080px) { .bandeau .large { display: none; } }
-@media (max-width: 920px) { .bandeau__douar { display: none !important; } }
+@media (max-width: 1180px) { .bandeau .large, .bandeau .bandeau__parcelx { display: none; } }
+@media (max-width: 860px) { .bandeau .bandeau__ia { display: none; } }
 @media (max-width: 720px) {
-  .bandeau__parcelx { gap: 10px; padding: 0 10px; font-size: 13px; }
-  .bandeau b { display: block; }
+  .bandeau__sdk { gap: 10px; padding: 0 10px; font-size: 13px; }
+  .bandeau__texte > span { display: none; }
   .bandeau__bouton { margin-left: auto; padding: 8px 10px; font-size: 13px; }
   .bandeau button { width: 38px; }
   .fiche { top: auto; right: 10px; width: auto; max-height: 46%; bottom: calc(26px + env(safe-area-inset-bottom)); }

@@ -122,6 +122,13 @@ export class Interface {
     addEventListener('keydown', (e) => this.touche(e));
     new ResizeObserver(() => this.dessinerFormes()).observe($('formes'));
 
+    // ---------------------------------------------- le bandeau : fermé, il le reste le temps de la visite
+    try { $('bandeau').hidden = sessionStorage.getItem('bandeau') === 'ferme'; } catch { /* stockage refusé dans un cadre : il s'affiche */ }
+    $('bandeau-fermer').addEventListener('click', () => {
+      $('bandeau').hidden = true;
+      try { sessionStorage.setItem('bandeau', 'ferme'); } catch { /* rien à retenir */ }
+    });
+
     this.onglet('regler'); this.montrerVue('eau', true); this.majReglages(); this.phaser('vide');
   }
 

@@ -148,6 +148,9 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .feuille__titres p { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--encre2); font-size: 0.9375rem; }
 .feuille__entete .disque { width: 44px; height: 44px; font-size: 1.3125rem; } .feuille__entete .disque--serre { font-size: 1rem; } .feuille__entete .plaque { width: 46px; height: 46px; }
 .feuille__entete .bouton { width: auto; }
+.bouton--installer { flex: none; min-height: 48px; padding: 6px 12px; gap: 7px; font-size: 1rem; } .bouton--installer .picto { width: 20px; height: 20px; }
+@media (orientation: portrait) { .feuille[data-ecran="accueil"] .feuille__titres p { white-space: normal; } }
+@media (max-width: 359px), (orientation: landscape) and (max-height: 500px) { .bouton--installer .picto { display: none; } }
 .feuille__corps { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .feuille__dedans { display: flow-root; padding: 2px 16px 20px; }
 .feuille__dedans > * + * { margin-top: 14px; }
@@ -239,6 +242,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 30p
 .heure + .lien { margin-top: 0; }
 
 .etapes li { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 0; } .etapes li + li { box-shadow: inset 0 1px var(--filet); } .etapes .disque { margin: 0 2px; } .etapes .ligne__texte { display: flex; flex-direction: column-reverse; }
+.etapes--gestes { margin-bottom: 12px; } .etapes--gestes .ligne__texte { flex-direction: column; } .etapes--gestes .picto { width: 28px; height: 28px; margin: 0 4px; }
 .sources div { padding: 9px 0; border-top: 1px solid var(--filet); } .sources dt { color: var(--encre2); font-size: 0.875rem; } .sources a { display: inline-block; padding: 5px 0; font-weight: 600; }
 .points li { padding: 8px 0 8px 20px; position: relative; } .points li::before { content: ""; position: absolute; left: 2px; top: 1.05em; width: 9px; height: 4px; background: var(--jalon); }
 .appel { display: inline-block; min-width: 48px; padding: 8px 4px; font-size: 1.375rem; font-weight: 600; }

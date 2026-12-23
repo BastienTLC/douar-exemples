@@ -43,6 +43,9 @@ const TRACES = {
   alerte: '<path d="M12 4 2.8 20h18.4zM12 10v5M12 17.4v.2"/>',
   dehors: '<path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9"/>',
   export: '<path d="M12 3.5v11M12 14.5l-4-4M12 14.5l4-4M4.5 16v4h15v-4"/>',
+  partager: '<path d="M12 15V3M12 3 8 7M12 3l4 4M8 10.500H5.500v10h13v-10H16"/>',
+  ajouter: '<path d="M4 4h16v16H4zM12 8v8M8 12h8"/>',
+  valider: '<path d="m4.500 12.500 5 5 10-11"/>',
   neige: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.5 4 12 6.4 14.5 4M9.5 20l2.5-2.4 2.5 2.4M4 10.6l3.3-.9-.9-3.3M20 13.4l-3.3.9.9 3.3M20 10.6l-3.3-.9.9-3.3M4 13.4l3.3.9-.9 3.3"/>',
   // Les remontées, par rang de REMONTEES.
   cabine: '<path d="M3 6.5 21 3M12 5v4M6 9h12v10H6zM6 14h12M12 9v5"/>',

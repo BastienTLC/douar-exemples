@@ -40,6 +40,13 @@ dans `ateliers/`, avec `npm run dev`.
 Au repos, rien n'est redessiné. L'option « Économiser la batterie » arrête tout ce qui bouge tout seul, et suit le réglage
 « réduire les animations » du téléphone. La finesse, l'horizon et le nombre de sapins dépendent de l'appareil.
 
+### Installer sur l'écran d'accueil
+
+Le bouton « Installer » de l'accueil (`interface/installation.ts`) pose l'application sur le téléphone, sans store. Sur
+Android et ordinateur, Chrome et ses cousins l'installent en un appui. Sur iPhone et iPad, aucune page n'en a le droit :
+le bouton montre les trois gestes à faire. Il se cache dans l'application installée, dans un cadre (`<iframe>`) et là où
+le navigateur ne sait pas faire.
+
 ### Dans une web view Android
 
 La page marche telle quelle, WebGPU compris (web view à jour, Android 12 et plus). L'application qui l'accueille doit :

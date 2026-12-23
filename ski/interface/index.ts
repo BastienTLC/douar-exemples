@@ -7,9 +7,11 @@ import type { Contexte, Ecran, Etat, Vue } from './contexte';
 import { Attente, Compteur, Consigne, Messages } from './direct';
 import { distance, duree, h, metres, picto, texte } from './dom';
 import { Feuille, large, type Cran } from './feuille';
+import { creerInstallation } from './installation';
 import { Recherche } from './recherche';
 import { accueil, listeRecentes, retenir } from './vues/accueil';
 import { calques, type Vus } from './vues/calques';
+import { installer } from './vues/installer';
 import { objet } from './vues/objet';
 import { gps, sortie } from './vues/sortie';
 import { creerRetour } from './retour';
@@ -60,7 +62,7 @@ export function creerInterface(actions: Actions, aspect?: Aspect): Interface {
   const vue = (e: Ecran): Vue => {
     switch (e) {
       case 'station': return station(c); case 'objet': return objet(c); case 'trajet': return trajet(c); case 'choisir': return choisir(c); case 'guide': return guide(c);
-      case 'calques': return calques(c, vus); case 'sortie': return sortie(c); case 'gps': return gps(c); case 'sources': return sources();
+      case 'calques': return calques(c, vus); case 'sortie': return sortie(c); case 'gps': return gps(c); case 'sources': return sources(); case 'installer': return installer();
       case 'survol': return { titre: 'Descente', cran: 0, outils: [h('button.bouton', { onclick: () => actions.survoler(false) }, picto('arret'), 'Arrêter')], corps: [] };
       default: return accueil(c);
     }
@@ -75,7 +77,7 @@ export function creerInterface(actions: Actions, aspect?: Aspect): Interface {
   /** Ouvrir ou fermer une fiche se dit à la page une seule fois, même si c'est elle qui l'a demandé. */
   const lacher = () => { if (!etat.choix) return; etat.choix = null; interne = true; actions.choisir(null); interne = false; };
   const c: Contexte & { refaisant: boolean } = {
-    actions, etat, refaisant: false,
+    actions, etat, refaisant: false, installation: creerInstallation(() => c.aller('installer')),
     aller(e, cran) { if (sommet() !== e) pile = [...pile.filter((x) => x !== e), e]; peindre(cran); },
     retour() { const e = pile.length > 1 ? pile.pop() : undefined; if (e === 'objet') lacher(); if (e === 'trajet' && etat.trajet) { etat.trajet = null; actions.arreterTrajet(); } peindre(); },
     base(cran) { pile = [etat.station ? 'station' : 'accueil']; lacher(); peindre(cran); },

@@ -26,5 +26,5 @@ export function accueil(c: Contexte): Vue {
   };
   const charger = () => { liste.replaceChildren(h('p.vide', { role: 'status' }, 'Lecture de la liste…')); lireIndex().then(peindre, () => liste.replaceChildren(h('p.vide', { role: 'alert' }, 'La liste des stations n’est pas arrivée.'), h('button.bouton', { onclick: charger }, 'Réessayer'))); };
   charger();
-  return { titre: 'Où skiez-vous ?', sous: 'Près de 300 stations et sites nordiques en France', cran: 1, corps: [...listeRecentes(c.ouvrirStation), h('h2', null, 'Les plus grandes'), onglets, liste, h('button.lien', { onclick: () => c.aller('sources', 2) }, 'Sources et limites')] };
+  return { titre: 'Où skiez-vous\u00a0?', sous: 'Près de 300 stations et sites nordiques en France', cran: 1, outils: [c.installation], corps: [...listeRecentes(c.ouvrirStation), h('h2', null, 'Les plus grandes'), onglets, liste, h('button.lien', { onclick: () => c.aller('sources', 2) }, 'Sources et limites')] };
 }

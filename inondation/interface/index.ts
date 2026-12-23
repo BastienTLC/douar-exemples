@@ -79,7 +79,7 @@ export class Interface {
     this.feuille = new Feuille($('plan'), $('poignee'), document.querySelector<HTMLElement>('.onglets')!);
 
     // ---------------------------------------------- le lieu
-    if (map) addSearchControl(map, { container: $('recherche'), placeholder: innerWidth < 720 ? 'Chercher' : 'Chercher une commune, une rue', fly: false, geocode: { limit: 6 }, onSelect: (r) => { (document.activeElement as HTMLElement | null)?.blur(); a.ici(r.center[0], r.center[1], r.name); } });
+    if (map) addSearchControl(map, { container: $('recherche'), placeholder: innerWidth < 720 || innerHeight <= 500 ? 'Chercher' : 'Chercher une commune, une rue', fly: false, geocode: { limit: 6 }, onSelect: (r) => { (document.activeElement as HTMLElement | null)?.blur(); a.ici(r.center[0], r.center[1], r.name); } });
     $('lieux-liste').replaceChildren(...exemples.map((e) => { const b = el('button', '', el('b', '', e.nom), el('small', '', e.commune)); b.type = 'button'; b.dataset.id = e.id; b.onclick = () => { this.fermerMenus(); a.lieu(e); }; return el('li', '', b); }));
     for (const id of ['lieux', 'affichage']) $(`${id}-bouton`).addEventListener('click', () => { const l = $(`${id}-liste`), ouvrir = l.hidden; this.fermerMenus(); l.hidden = !ouvrir; $(`${id}-bouton`).setAttribute('aria-expanded', String(ouvrir)); if (ouvrir && id === 'lieux') (l.querySelector<HTMLElement>('[aria-current]') ?? l.querySelector('button'))?.focus(); });
     addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest?.('.deroulant')) this.fermerMenus(); });

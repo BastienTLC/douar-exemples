@@ -272,7 +272,7 @@ dialog::backdrop { background: rgba(4, 9, 12, 0.72); }
   .barre h1 { width: auto; } #affichage > button span, .barre__bouton span { display: none; }
   .outils { flex-direction: column; top: calc(var(--haut) + 12px); } .outils button + button { border-left: 0; border-top: 1px solid var(--filet); } .outils button { width: 40px; height: 40px; padding: 0; justify-content: center; } .outils span { display: none; }
 }
-@media (max-width: 720px) {
+@media (max-width: 720px) and (orientation: portrait), (max-width: 720px) and (min-height: 501px) {
   :root { --plan: 0px; --frise: calc(136px + env(safe-area-inset-bottom)); --bassin: 200px; }
   input { font-size: 16px !important; }
   .barre h1 { display: none; } #recherche { flex: 1 1 40%; } #lieux { flex: 1 1 42%; } #lieux > button { width: 100%; justify-content: space-between; padding: 0 12px; } #lieux { position: static; } #lieux .menu { left: 0; right: 0; max-width: none; } #affichage { position: static; } .barre .menu--droite { right: 0; }
@@ -292,6 +292,9 @@ dialog::backdrop { background: rgba(4, 9, 12, 0.72); }
   .consigne { left: 12px; right: 12px; bottom: auto; top: calc(var(--haut) + 98px); width: auto; max-width: none; transform: none; z-index: 6; }
   .chargement { top: 42%; } body[data-phase="pret"] .chargement { top: auto; bottom: calc(var(--frise) + 170px); }
   .liens { grid-template-columns: 1fr; } .liens a + a { padding-left: 20px; border-left: 0; border-top: 1px solid var(--filet); }
+  /* Avant de lancer, la frise ne sert pas encore : sa place va à la carte. */
+  body:is([data-phase="vide"], [data-phase="pret"]) { --frise: 0px; } body:is([data-phase="vide"], [data-phase="pret"]) .frise { display: none; }
+  body:is([data-phase="vide"], [data-phase="pret"]) .actions { padding-bottom: env(safe-area-inset-bottom); }
 }
 @media (max-width: 1180px) { .bandeau .large, .bandeau .bandeau__parcelx { display: none; } }
 @media (max-width: 860px) { .bandeau .bandeau__ia { display: none; } }
@@ -303,4 +306,19 @@ dialog::backdrop { background: rgba(4, 9, 12, 0.72); }
 }
 /* Peu de hauteur (petit cadre, téléphone couché) : la place va à la carte. */
 @media (max-height: 560px) { :root:has(#bandeau) { --bandeau: 0px !important; } .bandeau { display: none; } }
+/* Le téléphone couché : une colonne étroite, tout le reste à la carte. */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --barre: 40px; --plan: 264px; --frise: 106px; --bassin: 130px; }
+  input { font-size: 16px !important; }
+  .barre h1 { display: none; } #recherche { flex: 0 1 var(--plan); }
+  .onglets button { height: 34px; } .fort { min-height: 42px; } .formes button { font-size: 12px; white-space: nowrap; }
+  .trois { gap: 10px; } .trois dt::after { font-size: 11px; white-space: nowrap; } .trois dd { font-size: 19px; white-space: nowrap; }
+  .outils { flex-direction: row; top: calc(var(--haut) + 8px); left: calc(var(--plan) + 8px); } .outils button + button { border-top: 0; border-left: 1px solid var(--filet); }
+  .vues { top: calc(var(--haut) + 8px); right: 8px; width: 252px; } .vues .choix button { height: 34px; } .legende { padding: 5px 10px 6px; } .legende p { display: none; }
+  .credit__sources, .credit button span { display: none; }
+  .frise__commandes { height: 34px; }
+  body:is([data-phase="vide"], [data-phase="pret"]) { --frise: 0px; } body:is([data-phase="vide"], [data-phase="pret"]) .frise { display: none; }
+}
+@media (max-width: 720px) and (max-height: 600px) and (orientation: portrait) { :root { --frise: calc(118px + env(safe-area-inset-bottom)); } }
+@media (max-height: 500px) and (max-width: 680px) and (orientation: landscape) { :root { --plan: 236px; } .outils { flex-direction: column; } .outils button { height: 36px; } .outils button + button { border-left: 0; border-top: 1px solid var(--filet); } }
 @media (prefers-reduced-motion: reduce) { .menu, dialog, .bilan i, .chargement li b, .fort { transition: none; } }

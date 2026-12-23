@@ -123,7 +123,7 @@ export class Interface {
     new ResizeObserver(() => this.dessinerFormes()).observe($('formes'));
 
     // ---------------------------------------------- le bandeau : fermé, il le reste le temps de la visite
-    try { $('bandeau').hidden = sessionStorage.getItem('bandeau') === 'ferme'; } catch { /* stockage refusé dans un cadre : il s'affiche */ }
+    try { if (sessionStorage.getItem('bandeau') === 'ferme') $('bandeau').hidden = true; } catch { /* stockage refusé dans un cadre : il s'affiche */ }
     $('bandeau-fermer').addEventListener('click', () => {
       $('bandeau').hidden = true;
       try { sessionStorage.setItem('bandeau', 'ferme'); } catch { /* rien à retenir */ }

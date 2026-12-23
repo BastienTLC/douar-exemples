@@ -88,13 +88,15 @@ h1 { margin: 0; font: 500 20px/1.2 var(--texte); letter-spacing: -0.02em; }
 .attente.finie { display: none; }
 .douar-search { z-index: 3; }
 
-@media (max-width: 1180px) { .bandeau .large, .bandeau .bandeau__parcelx { display: none; } }
+@media (max-width: 1180px) { .bandeau .bandeau__parcelx { display: none; } }
 @media (max-width: 860px) { .bandeau .bandeau__ia { display: none; } }
+@media (max-width: 440px) { .bandeau .mark { display: none; } }
 @media (max-width: 720px) {
+  :root:has(#bandeau:not([hidden])) { --bandeau: 44px; }
   .bandeau__sdk { gap: 10px; padding: 0 10px; font-size: 13px; }
   .bandeau__texte > span { display: none; }
-  .bandeau__bouton { margin-left: auto; padding: 8px 10px; font-size: 13px; }
-  .bandeau button { width: 38px; }
+  .bandeau__bouton { margin-left: auto; padding: 6px 10px; font-size: 13px; }
+  .bandeau button { width: 44px; }
   .fiche { top: auto; right: 10px; width: auto; max-height: 46%; bottom: calc(26px + env(safe-area-inset-bottom)); }
   .fiche header p, .loi { display: none; }
   .fiche header { padding-top: 10px; }

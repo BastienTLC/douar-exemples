@@ -296,13 +296,15 @@ dialog::backdrop { background: rgba(4, 9, 12, 0.72); }
   body:is([data-phase="vide"], [data-phase="pret"]) { --frise: 0px; } body:is([data-phase="vide"], [data-phase="pret"]) .frise { display: none; }
   body:is([data-phase="vide"], [data-phase="pret"]) .actions { padding-bottom: env(safe-area-inset-bottom); }
 }
-@media (max-width: 1180px) { .bandeau .large, .bandeau .bandeau__parcelx { display: none; } }
+@media (max-width: 1180px) { .bandeau .bandeau__parcelx { display: none; } }
 @media (max-width: 860px) { .bandeau .bandeau__ia { display: none; } }
+@media (max-width: 440px) { .bandeau .mark { display: none; } }
 @media (max-width: 720px) {
+  :root:has(#bandeau:not([hidden])) { --bandeau: 44px; }
   .bandeau__sdk { gap: 10px; padding: 0 10px; font-size: 13px; }
   .bandeau__texte > span { display: none; }
-  .bandeau__bouton { margin-left: auto; padding: 8px 10px; font-size: 13px; }
-  .bandeau button { width: 38px; }
+  .bandeau__bouton { margin-left: auto; padding: 6px 10px; font-size: 13px; }
+  .bandeau button { width: 44px; }
 }
 /* Peu de hauteur (petit cadre, téléphone couché) : la place va à la carte. */
 @media (max-height: 560px) { :root:has(#bandeau) { --bandeau: 0px !important; } .bandeau { display: none; } }

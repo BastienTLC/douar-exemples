@@ -377,7 +377,7 @@ async function ouvrir(id: number) {
 /** Fermé, il le reste le temps de la visite (le stockage peut être refusé dans un cadre). */
 function bandeau() {
   const b = $('bandeau');
-  try { b.hidden = sessionStorage.getItem('bandeau') === 'ferme'; } catch { /* il s'affiche */ }
+  try { if (sessionStorage.getItem('bandeau') === 'ferme') b.hidden = true; } catch { /* il s'affiche */ }
   $('bandeau-fermer').addEventListener('click', () => {
     b.hidden = true;
     leverVoile();   // la carte change de taille : l'image posée dessus ne tomberait plus en face

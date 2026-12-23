@@ -18,8 +18,8 @@ fichiers. Ils sont publiés sur GitHub Pages et affichés dans la page
 ## Lancer en local
 
 Il faut Node 20 ou plus, un navigateur avec WebGPU (Chrome ou Edge 113+, Safari 26+,
-Firefox 141+) et une clé Douar pour `http://localhost:5173` (accès anticipé : écrire à
-contact@parcelx.fr).
+Firefox 141+) et une clé Douar pour `http://localhost:5173` (gratuite, sans carte
+bancaire : https://douar.parcelx.fr/commencer/).
 
 ```bash
 npm install

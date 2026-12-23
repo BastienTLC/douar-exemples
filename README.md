@@ -27,8 +27,7 @@ cp .env.example .env.local   # puis y mettre votre clé
 npm run dev
 ```
 
-Le SDK n'est pas sur le registre npm : il s'installe depuis son adresse,
-`https://douar.parcelx.fr/sdk/parcelx-douar.tgz`.
+Le SDK vient du registre npm : [`@parcelx/douar`](https://www.npmjs.com/package/@parcelx/douar).
 
 ## Ajouter un exemple
 

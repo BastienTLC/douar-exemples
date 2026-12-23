@@ -13,6 +13,7 @@ fichiers. Ils sont publiés sur GitHub Pages et affichés dans la page
 | [`randonnee/`](randonnee/) | un lecteur de traces GPX pour randonneurs : profil, dénivelé, temps de marche, survol du parcours, et un traceur d'itinéraire aimanté sur les chemins de la BD TOPO (graphe et plus court chemin dans la page) | [ouvrir](https://bastientlc.github.io/douar-exemples/randonnee/) |
 | [`archeologie/`](archeologie/) | chercher des mottes, des camps et des enclos sous la forêt : les arbres se dissolvent, le sol nu LiDAR apparaît, et la page y cherche des formes fermées, puis les compare aux sites recensés et aux cartes anciennes (tout le calcul dans le navigateur) | [ouvrir](https://bastientlc.github.io/douar-exemples/archeologie/) |
 | [`drones/`](drones/) | préparer et simuler le vol d'un drone autonome : le LiDAR HD devient un volume d'obstacles sur le GPU, une trajectoire sûre y est cherchée, un LiDAR embarqué simulé en compute shader découvre les imprévus et la route se recalcule en vol ; import et export GPX, KML, QGroundControl, ArduPilot et DJI | [ouvrir](https://bastientlc.github.io/douar-exemples/drones/) |
+| [`inondation/`](inondation/) | un simulateur de crue : on règle la pluie, l'eau ruisselle, s'infiltre et déborde sur le relief LiDAR HD ; équations de Saint-Venant en compute shaders, bassin versant en amont, stations de mesure, eau et sol dessinés en shaders | [ouvrir](https://bastientlc.github.io/douar-exemples/inondation/) |
 
 ## Lancer en local
 

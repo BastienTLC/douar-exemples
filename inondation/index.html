@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04090c">
+<title>Inondation · exemple Douar</title>
+<meta name="description" content="Régler la pluie et voir où l’eau ruisselle, où le sol la boit, où elle s’accumule et quand la rivière déborde : un simulateur d’inondation calculé en WebGPU sur le LiDAR HD de la France.">
+<link rel="canonical" href="https://bastientlc.github.io/douar-exemples/inondation/">
+<link rel="icon" href="https://douar.parcelx.fr/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-phase="vide" data-onglet="regler">
+<div id="carte" role="region" aria-label="Carte 3D du lieu"></div>
+
+<header class="barre">
+  <h1>Inondation</h1>
+  <div id="recherche"></div>
+  <div class="deroulant" id="lieux">
+    <button type="button" id="lieux-bouton" aria-expanded="false" aria-controls="lieux-liste"><span id="lieux-nom">Choisir un lieu</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5 6 8.5 10 4.5"/></svg></button>
+    <ul class="menu" id="lieux-liste" hidden></ul>
+  </div>
+  <span class="ressort"></span>
+  <div class="deroulant" id="affichage">
+    <button type="button" id="affichage-bouton" aria-label="Affichage" aria-expanded="false" aria-controls="affichage-liste"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5h6M12 4.5h2.5M1.5 11.5H4M8.5 11.5h6"/><circle cx="9.7" cy="4.5" r="2"/><circle cx="6.2" cy="11.5" r="2"/></svg><span>Affichage</span></button>
+    <div class="menu menu--droite" id="affichage-liste" hidden>
+      <label class="coche">Pluie<input type="checkbox" id="voir-pluie" checked></label>
+      <label class="coche">Sens du courant<input type="checkbox" id="voir-courants" checked></label>
+      <div class="rang"><span id="finesse-nom">Calcul</span><div class="choix" id="finesse" role="group" aria-labelledby="finesse-nom">
+        <button type="button" data-finesse="rapide" aria-pressed="true">Rapide</button><button type="button" data-finesse="fine" aria-pressed="false">Fin</button>
+      </div></div>
+    </div>
+  </div>
+  <button type="button" class="barre__bouton" id="sources-bouton" aria-label="Sources et limites" aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v4M8 4.6v.2"/></svg><span>Sources et limites</span></button>
+</header>
+
+<!-- Une seule colonne, deux temps : on règle, puis on lit. La carte garde le reste. -->
+<aside class="plan" id="plan" aria-label="Réglages et résultat">
+  <button type="button" class="poignee" id="poignee" aria-label="Déplier ou replier" aria-expanded="true" aria-controls="plan-corps"></button>
+  <div class="onglets" role="tablist" aria-label="Étape">
+    <button type="button" role="tab" id="onglet-regler" data-onglet="regler" aria-selected="true" aria-controls="regler">Réglages</button>
+    <button type="button" role="tab" id="onglet-resultat" data-onglet="resultat" aria-selected="false" aria-controls="resultat" tabindex="-1">Résultat</button>
+  </div>
+  <p class="resume" id="resume" hidden></p>
+
+  <div class="plan__corps" id="plan-corps">
+    <div id="regler" role="tabpanel" aria-labelledby="onglet-regler">
+      <section class="pluie" aria-label="La pluie">
+        <p class="grand"><b id="cumul-valeur"></b><small>mm</small> <span>en</span> <b id="duree-valeur"></b><small id="duree-unite"></small></p>
+        <p class="repere" id="repere"></p>
+        <label class="reglette"><span>Quantité</span><input type="range" id="cumul" min="0" max="1" step="1"></label>
+        <label class="reglette"><span>Durée</span><input type="range" id="duree" min="0" max="1" step="1"></label>
+        <div class="formes" id="formes" role="group" aria-label="Forme de l’averse">
+          <button type="button" data-forme="orage" aria-pressed="true"><canvas aria-hidden="true"></canvas>Orage</button>
+          <button type="button" data-forme="cevenol" aria-pressed="false"><canvas aria-hidden="true"></canvas>Par vagues</button>
+          <button type="button" data-forme="continue" aria-pressed="false"><canvas aria-hidden="true"></canvas>Continue</button>
+        </div>
+      </section>
+
+      <section>
+        <h2 id="sol-nom">Le sol avant la pluie</h2>
+        <div class="choix choix--plein" id="sol" role="group" aria-labelledby="sol-nom">
+          <button type="button" data-humidite="0.15" aria-pressed="false">Sol sec</button>
+          <button type="button" data-humidite="0.55" aria-pressed="true">Humide</button>
+          <button type="button" data-humidite="0.95" aria-pressed="false">Gorgé d’eau</button>
+        </div>
+      </section>
+
+      <section id="riviere">
+        <h2 id="riviere-nom">La rivière</h2>
+        <div class="choix choix--plein" id="amont" role="group" aria-labelledby="riviere-nom">
+          <button type="button" data-amont="pluie" aria-pressed="true">Suit la pluie</button>
+          <button type="button" data-amont="debit" aria-pressed="false">Crue</button>
+          <button type="button" data-amont="calme" aria-pressed="false">Calme</button>
+        </div>
+        <div class="crues" id="crues" role="group" aria-label="Taille de la crue" hidden></div>
+        <p class="aide" id="riviere-aide"></p>
+      </section>
+
+      <div class="place-bassin" data-place="regler"></div>
+
+      <details class="bloc">
+        <summary>Égouts de pluie <span id="reseau-valeur"></span></summary>
+        <label class="reglette"><span>Ils avalent</span><input type="range" id="reseau" min="0" max="60" step="5"></label>
+      </details>
+      <details class="bloc" id="bloc-reserves" hidden>
+        <summary>Limites du calcul ici <span id="reserves-nombre"></span></summary>
+        <ul class="notes" id="reserves"></ul>
+      </details>
+    </div>
+
+    <div id="resultat" role="tabpanel" aria-labelledby="onglet-resultat" hidden>
+      <p class="aide aide--seule" id="resultat-vide">Lancez la pluie : le résultat se remplit ici.</p>
+      <dl class="trois" id="trois">
+        <div><dt data-court="Inondé">Surface inondée</dt><dd id="r-surface"></dd><dd class="avant" id="a-surface"></dd></div>
+        <div><dt data-court="Bâtiments">Bâtiments touchés</dt><dd id="r-batiments"></dd><dd class="avant" id="a-batiments"></dd></div>
+        <div><dt data-court="Hauteur maxi">Hauteur d’eau maxi</dt><dd id="r-hauteur"></dd><dd class="avant" id="a-hauteur"></dd></div>
+      </dl>
+      <section id="bilan">
+        <h2>Où va l’eau <span id="bilan-total"></span></h2>
+        <div class="bilan" id="bilan-barre" role="img"></div>
+        <ul class="bilan__cles" id="bilan-cles"></ul>
+      </section>
+      <section class="officiel" id="officiel" hidden>
+        <label class="coche">Carte officielle<input type="checkbox" id="voir-officiel"></label>
+        <p class="aide" id="officiel-phrase"></p>
+      </section>
+      <div class="place-bassin" data-place="resultat"></div>
+      <details class="bloc" id="bloc-faits" hidden>
+        <summary>Ce qui s’est vraiment passé</summary>
+        <ul class="notes" id="faits"></ul>
+      </details>
+    </div>
+  </div>
+
+  <footer class="actions"><button type="button" class="fort" id="lancer" disabled>Lancer la pluie</button></footer>
+</aside>
+
+<figure class="bassin" id="bassin" hidden>
+  <canvas id="bassin-canevas" role="img"></canvas>
+  <button type="button" class="bassin__agrandir" id="bassin-agrandir" aria-label="Agrandir la carte du bassin"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>
+  <figcaption id="bassin-phrase"></figcaption>
+</figure>
+
+<!-- Sur la carte -->
+<div class="outils" id="outils" role="group" aria-label="Outils">
+  <button type="button" data-outil="sonde" title="Lire un point" aria-label="Lire un point" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4"/></svg><span>Lire un point</span></button>
+  <button type="button" data-outil="digue" title="Tracer une digue" aria-label="Tracer une digue" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 15.5h17M4 15.5 7.5 6h5L16 15.5"/></svg><span>Digue</span></button>
+  <button type="button" data-outil="fosse" title="Creuser un fossé" aria-label="Creuser un fossé" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 5.5H5L8 15h4l3-9.5h3.5"/></svg><span>Fossé</span></button>
+  <button type="button" id="effacer" title="Retirer digues et fossés" aria-label="Retirer digues et fossés" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></svg><span>Retirer</span></button>
+</div>
+<div class="vues" id="vues">
+  <div class="choix choix--plein" role="group" aria-label="Ce que montre la carte">
+    <button type="button" data-vue="eau" aria-pressed="true">Eau</button>
+    <button type="button" data-vue="hauteur" aria-pressed="false">Hauteur</button>
+    <button type="button" data-vue="vitesse" aria-pressed="false">Vitesse</button>
+    <button type="button" data-vue="sol" aria-pressed="false">Sol</button>
+  </div>
+  <div class="legende" id="legende"></div>
+</div>
+<p class="consigne" id="consigne" role="status" hidden></p>
+<div class="chargement" id="chargement" role="status" hidden>
+  <p id="chargement-nom"></p>
+  <ol id="chargement-etapes"></ol>
+</div>
+<div class="sonde" id="sonde" role="status" hidden></div>
+<p class="credit"><button type="button" id="mention">Simulation pédagogique<span>, sans valeur officielle</span></button><span class="credit__sources"> · IGN, SoilGrids, Hub’Eau, Géorisques · <a href="https://douar.parcelx.fr/" target="_blank" rel="noopener">Douar</a></span></p>
+
+<section class="frise" id="frise" aria-label="La pluie et la rivière au fil du temps">
+  <div class="frise__commandes">
+    <button type="button" class="lire" id="lire" aria-label="Lancer la pluie" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-lire" d="M5 3v14l12-7z"/><path class="i-pause" d="M5 3h3.5v14H5zM11.5 3H15v14h-3.5z"/></svg></button>
+    <button type="button" id="debut" aria-label="Revenir au début" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h2.5v12H4zM16.5 4v12L8 10z"/></svg></button>
+    <button type="button" id="rythme" aria-label="Vitesse de lecture : normale">×1</button>
+    <p class="heure"><b id="heure">0 h 00</b><span id="heure-aide"></span></p>
+  </div>
+  <div class="frise__courbes"><canvas id="frise-canevas" tabindex="0" role="img"></canvas><div class="bulle" id="frise-bulle" hidden></div></div>
+</section>
+
+<dialog class="grand-bassin" id="grand-bassin" aria-label="Le bassin de la rivière">
+  <div><h2 id="grand-titre"></h2><p id="grand-phrase"></p></div>
+  <canvas id="grand-canevas"></canvas>
+  <button type="button" class="fermer" data-fermer aria-label="Fermer">×</button>
+</dialog>
+
+<dialog class="sources" id="sources" aria-labelledby="sources-titre">
+  <h2 id="sources-titre">Une simulation pour comprendre</h2>
+  <p class="important">Elle ne remplace ni le plan de prévention des risques, ni Vigicrues.</p>
+  <p class="liens"><a href="https://www.georisques.gouv.fr/" target="_blank" rel="noopener">Les risques à mon adresse<small>georisques.gouv.fr</small></a><a href="https://www.vigicrues.gouv.fr/" target="_blank" rel="noopener">Les crues en ce moment<small>vigicrues.gouv.fr</small></a></p>
+  <h3>Ce qui est estimé, ou absent</h3>
+  <ul>
+    <li>Le fond des rivières : le LiDAR s’arrête à la surface de l’eau.</li>
+    <li>Les buses, les ponts et les égouts, simplifiés.</li>
+    <li>Le sol, connu par carrés de 250 m.</li>
+    <li>Les caves, les barrages et les ruptures de digue n’y sont pas.</li>
+    <li>Les sous-sols de craie ou de calcaire avalent beaucoup d’eau : ici ils ne le font pas, et la crue y est trop forte.</li>
+  </ul>
+  <h3>D’où viennent les données</h3>
+  <dl>
+    <div><dt>Relief, bâtiments, rivières</dt><dd><a href="https://geoservices.ign.fr/lidarhd" target="_blank" rel="noopener">IGN</a></dd></div>
+    <div><dt>Nature du sol</dt><dd><a href="https://soilgrids.org/" target="_blank" rel="noopener">ISRIC SoilGrids</a></dd></div>
+    <div><dt>Débits mesurés</dt><dd><a href="https://hubeau.eaufrance.fr/" target="_blank" rel="noopener">Hub’Eau</a></dd></div>
+    <div><dt>Zones inondables</dt><dd><a href="https://www.georisques.gouv.fr/" target="_blank" rel="noopener">BRGM, Géorisques</a></dd></div>
+    <div><dt>Carte 3D</dt><dd><a href="https://douar.parcelx.fr/" target="_blank" rel="noopener">Douar</a></dd></div>
+  </dl>
+  <button type="button" class="fermer" data-fermer aria-label="Fermer">×</button>
+</dialog>
+
+<div class="attente" id="attente" role="status"><p id="attente-texte">Chargement de la carte…</p></div>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

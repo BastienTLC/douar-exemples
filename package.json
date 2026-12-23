@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:preprod": "vite --mode preprod",
+    "cles": "node scripts/cles.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "modeles": "node scripts/modeles.mjs"

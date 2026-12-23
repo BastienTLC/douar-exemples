@@ -33,8 +33,9 @@ Le SDK vient du registre npm : [`@parcelx/douar`](https://www.npmjs.com/package/
 
 1. Créer un dossier à la racine, avec son `index.html`, son `main.ts` et ses fichiers. Il est
    trouvé tout seul par `vite.config.ts`.
-2. Lire l'adresse de l'API et la clé dans `import.meta.env.VITE_DOUAR_API` et
-   `import.meta.env.VITE_DOUAR_KEY`, comme `jeu-de-piste/main.ts`.
+2. Lire l'adresse de l'API dans `import.meta.env.VITE_DOUAR_API` et la clé dans
+   `import.meta.env.VITE_DOUAR_KEY_<DOSSIER>` (à défaut `VITE_DOUAR_KEY`), comme `jeu-de-piste/main.ts`.
+   Chaque exemple a sa clé : la déclarer dans `env.d.ts` et dans `.github/workflows/pages.yml`.
 3. N'utiliser que ce que le SDK publie (`import … from '@parcelx/douar'`) : ou l'API HTTP documentée, comme
    `monde-de-blocs/douar.ts` : un exemple doit pouvoir se copier dans un autre projet.
 4. L'ajouter au tableau ci-dessus et à la liste de `index.html`.
@@ -42,8 +43,9 @@ Le SDK vient du registre npm : [`@parcelx/douar`](https://www.npmjs.com/package/
 ## Publication
 
 `.github/workflows/pages.yml` bâtit le site et le publie sur GitHub Pages à chaque envoi sur
-`main`. La clé du site publié vient de la variable du dépôt `DOUAR_KEY` : une clé de type
-`browser`, publique par nature, liée à l'origine `https://bastientlc.github.io`.
+`main`. Chaque exemple a sa clé, dans une variable du dépôt (`DOUAR_KEY_JEU_DE_PISTE` pour `jeu-de-piste/`) :
+une clé de type `browser`, publique par nature, liée à l'origine `https://bastientlc.github.io`. Un exemple
+sans clé arrête la publication (`npm run cles`).
 
 ## Données
 

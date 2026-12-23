@@ -16,7 +16,7 @@ import EXPLORATEUR from './modeles/explorateur.glb?url';
 // ---------------------------------------------------------------- réglages
 /** Adresse de l'API et clé de la page : variables d'environnement de Vite (voir le README). */
 const API_URL: string | undefined = import.meta.env.VITE_DOUAR_API;
-const API_KEY: string = import.meta.env.VITE_DOUAR_KEY ?? '';
+const API_KEY: string = import.meta.env.VITE_DOUAR_KEY_JEU_DE_PISTE || import.meta.env.VITE_DOUAR_KEY || '';
 
 const VILLES: Record<string, { nom: string; centre: [number, number]; cap: number }> = {
   quimper: { nom: 'Quimper', centre: [-4.1024, 47.9958], cap: 20 },

@@ -15,7 +15,7 @@ export async function lieuGarde(id: string, n: number, pas: number): Promise<Lie
     return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, t)), (_, v) => (v?.$ ? new SORTES[v.$ as keyof typeof SORTES](b, base + v.o, v.l) : v)) as Lieu;
   }
   if (!q.has('charger')) throw new Error(`${id} n=${n} pas=${pas} n’est pas gardé sur le disque (ajouter &charger pour le demander une fois à Douar)`);
-  const l = await chargerLieu(apiClient(import.meta.env.VITE_DOUAR_API, import.meta.env.VITE_DOUAR_KEY ?? ''), { centre: toL93(...LIEUX.find((x) => x.id === id)!.centre) as V2, n, pas });
+  const l = await chargerLieu(apiClient(import.meta.env.VITE_DOUAR_API, import.meta.env.VITE_DOUAR_KEY_INONDATION || import.meta.env.VITE_DOUAR_KEY || ''), { centre: toL93(...LIEUX.find((x) => x.id === id)!.centre) as V2, n, pas });
   const morceaux: Uint8Array[] = []; let o = 0;
   const j = new TextEncoder().encode(JSON.stringify(l, (_, v) => { if (!ArrayBuffer.isView(v)) return v; const a = v as Float32Array, x = { $: a.constructor.name, o, l: a.length }; morceaux.push(new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); o += (a.byteLength + 7) & ~7; return x; }));
   const base = (4 + j.length + 7) & ~7, tout = new Uint8Array(base + o); new Uint32Array(tout.buffer, 0, 1)[0] = j.length; tout.set(j, 4); o = base; for (const m of morceaux) { tout.set(m, o); o += (m.length + 7) & ~7; }

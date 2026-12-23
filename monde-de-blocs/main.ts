@@ -15,7 +15,7 @@ import TROIS from './jeu/three.bundle.js?url';
 
 // ---------------------------------------------------------------- réglages
 const API_URL: string | undefined = import.meta.env.VITE_DOUAR_API;
-const API_KEY: string = import.meta.env.VITE_DOUAR_KEY ?? '';
+const API_KEY: string = import.meta.env.VITE_DOUAR_KEY_MONDE_DE_BLOCS || import.meta.env.VITE_DOUAR_KEY || '';
 
 /** Côté du monde, en blocs et en mètres : 24 tronçons de 16. */
 const COTE = 384;

@@ -15,7 +15,7 @@ import { JOUR, NUIT, TRACE } from './theme';
 
 // ---------------------------------------------------------------- réglages
 const API_URL: string | undefined = import.meta.env.VITE_DOUAR_API;
-const API_KEY: string = import.meta.env.VITE_DOUAR_KEY ?? '';
+const API_KEY: string = import.meta.env.VITE_DOUAR_KEY_NAVIGATION || import.meta.env.VITE_DOUAR_KEY || '';
 
 interface Lieu { nom: string; c: [number, number] }
 /** Chaque ville : une boucle de lieux, parcourus l'un après l'autre. */

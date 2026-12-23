@@ -21,7 +21,7 @@ import { croiser, imageIgn, pister, type Piste } from './sources';
 import { carreAutour, lireSol, type Carre, type Pas } from './terrain';
 
 const API_URL: string | undefined = import.meta.env.VITE_DOUAR_API;
-const API_KEY: string = import.meta.env.VITE_DOUAR_KEY ?? '';
+const API_KEY: string = import.meta.env.VITE_DOUAR_KEY_ARCHEOLOGIE || import.meta.env.VITE_DOUAR_KEY || '';
 
 /** Des ouvrages connus et recensés par l'IGN, sous les arbres : de quoi juger l'outil (Lambert 93). */
 const LIEUX: { nom: string; x: number; y: number; cote: 1000 | 2000 }[] = [

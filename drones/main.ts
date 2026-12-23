@@ -34,7 +34,7 @@ import { NATURE, type Batiment, type Contraintes, type Drone, type Mission, type
 import { Vol } from './vol';
 
 const API_URL: string | undefined = import.meta.env.VITE_DOUAR_API;
-const API_KEY: string = import.meta.env.VITE_DOUAR_KEY ?? '';
+const API_KEY: string = import.meta.env.VITE_DOUAR_KEY_DRONES || import.meta.env.VITE_DOUAR_KEY || '';
 const RESERVE_SORTIE = 24;    // m : on ne pose rien plus près du bord de la zone
 
 type TypeMission = Mission['type'];

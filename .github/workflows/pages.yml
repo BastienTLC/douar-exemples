@@ -1,6 +1,7 @@
 # Bâtit les exemples et les publie sur GitHub Pages à chaque envoi sur main.
-# La clé Douar du site vient de la variable du dépôt DOUAR_KEY (Settings → Secrets and variables →
-# Actions → Variables) : une clé de type « browser », liée à l'origine https://bastientlc.github.io.
+# Chaque exemple a sa clé Douar, dans une variable du dépôt (Settings → Secrets and variables → Actions →
+# Variables) : DOUAR_KEY_ suivi du nom du dossier en majuscules, tirets en _ (jeu-de-piste → DOUAR_KEY_JEU_DE_PISTE).
+# Type « browser », liée à l'origine https://bastientlc.github.io. Un exemple sans clé arrête la publication.
 name: Pages
 
 on:
@@ -26,9 +27,15 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npm run build
+      - run: npm run cles && npm run build
         env:
-          VITE_DOUAR_KEY: ${{ vars.DOUAR_KEY }}
+          VITE_DOUAR_KEY_ARCHEOLOGIE: ${{ vars.DOUAR_KEY_ARCHEOLOGIE }}
+          VITE_DOUAR_KEY_DRONES: ${{ vars.DOUAR_KEY_DRONES }}
+          VITE_DOUAR_KEY_INONDATION: ${{ vars.DOUAR_KEY_INONDATION }}
+          VITE_DOUAR_KEY_JEU_DE_PISTE: ${{ vars.DOUAR_KEY_JEU_DE_PISTE }}
+          VITE_DOUAR_KEY_MONDE_DE_BLOCS: ${{ vars.DOUAR_KEY_MONDE_DE_BLOCS }}
+          VITE_DOUAR_KEY_NAVIGATION: ${{ vars.DOUAR_KEY_NAVIGATION }}
+          VITE_DOUAR_KEY_RANDONNEE: ${{ vars.DOUAR_KEY_RANDONNEE }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

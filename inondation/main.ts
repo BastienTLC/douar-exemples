@@ -16,7 +16,7 @@ import { FLUIDE, ORAGE, PALETTES, Rendu, TOUCHES } from './rendu';
 import type { Bassin, Courbe, Exemple, Forcage, Lieu, Ouvrage, Scenario, Station, V2 } from './types';
 
 const API_URL: string | undefined = import.meta.env.VITE_DOUAR_API;
-const API_KEY: string = import.meta.env.VITE_DOUAR_KEY ?? '';
+const API_KEY: string = import.meta.env.VITE_DOUAR_KEY_INONDATION || import.meta.env.VITE_DOUAR_KEY || '';
 /** À la vitesse ordinaire, tout l'épisode tient en ce temps (s), si la carte graphique suit. */
 const SEANCE = 80;
 const FINESSES = { rapide: { n: 512, pas: 4 }, fine: { n: 1024, pas: 2 } } as const;

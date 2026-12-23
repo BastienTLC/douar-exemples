@@ -22,7 +22,7 @@ import { classeDePente, completerAltitudes, creerTrace, ecrireGpx, heures, km, l
 
 // ---------------------------------------------------------------- réglages
 const API_URL: string | undefined = import.meta.env.VITE_DOUAR_API;
-const API_KEY: string = import.meta.env.VITE_DOUAR_KEY ?? '';
+const API_KEY: string = import.meta.env.VITE_DOUAR_KEY_RANDONNEE || import.meta.env.VITE_DOUAR_KEY || '';
 
 const VIF = '#ff2e88', PALE = '#ffc2dc';
 const AIMANT_PX = 24;                   // l'aimant attrape un chemin à cette distance du pointeur, à l'écran

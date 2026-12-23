@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync } from 'node:fs';
 import { defineConfig } from 'vite';
 
 // Un exemple = un dossier à la racine avec son index.html. Ils sont trouvés tout seuls : pour en
@@ -23,4 +23,7 @@ export default defineConfig({
     },
   },
   worker: { format: 'es' },
+  // `ski/` : les stations se lisent à la demande, et sw.js, le manifeste et ses icônes doivent garder leur nom et leur
+  // place. Des fichiers copiés tels quels, pas du code.
+  plugins: [{ name: 'ski', apply: 'build', closeBundle: () => { for (const f of ['stations', 'icones', 'sw.js', 'manifest.webmanifest']) cpSync(`ski/${f}`, `dist/ski/${f}`, { recursive: true }); } }],
 });

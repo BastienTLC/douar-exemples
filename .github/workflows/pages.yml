@@ -36,6 +36,7 @@ jobs:
           VITE_DOUAR_KEY_MONDE_DE_BLOCS: ${{ vars.DOUAR_KEY_MONDE_DE_BLOCS }}
           VITE_DOUAR_KEY_NAVIGATION: ${{ vars.DOUAR_KEY_NAVIGATION }}
           VITE_DOUAR_KEY_RANDONNEE: ${{ vars.DOUAR_KEY_RANDONNEE }}
+          VITE_DOUAR_KEY_SKI: ${{ vars.DOUAR_KEY_SKI }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

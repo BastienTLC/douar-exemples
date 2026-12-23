@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#dceaf5">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a1322">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ski">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<title>Ski · exemple Douar</title>
+<meta name="description" content="Les stations de ski françaises en relief sur téléphone : pistes et remontées sur la neige, itinéraire selon la couleur et position GPS. Un exemple bâti sur la carte 3D Douar.">
+<link rel="canonical" href="https://bastientlc.github.io/douar-exemples/ski/">
+<link rel="icon" href="https://douar.parcelx.fr/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest" vite-ignore>
+<link rel="apple-touch-icon" href="./icones/icone-apple-180.png" vite-ignore>
+<link rel="preload" href="./polices/geologica-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<aside class="bandeau" id="bandeau" aria-label="Le SDK Douar">
+  <a href="https://douar.parcelx.fr/commencer/?de=ski&amp;utm_source=douar-exemples&amp;utm_medium=bandeau&amp;utm_campaign=ski" target="_blank" rel="noopener">
+    <svg class="mark" viewBox="5 5 22 22" aria-hidden="true" focusable="false"><g fill="currentColor" stroke-linejoin="round"><polygon points="7.83,19.14 10.56,20.71 10.56,8.14 7.83,6.57"/><polygon points="13.28,19.14 10.56,20.71 10.56,8.14 13.28,6.57"/><polygon points="13.28,19.14 10.56,20.71 10.56,8.14 13.28,6.57" fill="#000" fill-opacity="0.26"/><polygon points="10.56,5 13.28,6.57 10.56,8.14 7.83,6.57"/><polygon points="10.56,5 13.28,6.57 10.56,8.14 7.83,6.57" fill="#fff" fill-opacity="0.22"/><polygon points="11.24,16.39 19.4,21.11 19.4,18.75 11.24,14.04"/><polygon points="20.76,20.32 19.4,21.11 19.4,18.75 20.76,17.96"/><polygon points="20.76,20.32 19.4,21.11 19.4,18.75 20.76,17.96" fill="#000" fill-opacity="0.26"/><polygon points="12.6,13.25 20.76,17.96 19.4,18.75 11.24,14.04"/><polygon points="12.6,13.25 20.76,17.96 19.4,18.75 11.24,14.04" fill="#fff" fill-opacity="0.22"/><polygon points="11.24,11.68 19.4,16.39 19.4,14.04 11.24,9.32"/><polygon points="20.76,15.61 19.4,16.39 19.4,14.04 20.76,13.25"/><polygon points="20.76,15.61 19.4,16.39 19.4,14.04 20.76,13.25" fill="#000" fill-opacity="0.26"/><polygon points="12.6,8.54 20.76,13.25 19.4,14.04 11.24,9.32"/><polygon points="12.6,8.54 20.76,13.25 19.4,14.04 11.24,9.32" fill="#fff" fill-opacity="0.22"/><polygon points="18.72,25.43 21.44,27 21.44,14.43 18.72,12.86"/><polygon points="24.17,25.43 21.44,27 21.44,14.43 24.17,12.86"/><polygon points="24.17,25.43 21.44,27 21.44,14.43 24.17,12.86" fill="#000" fill-opacity="0.26"/><polygon points="21.44,11.29 24.17,12.86 21.44,14.43 18.72,12.86"/><polygon points="21.44,11.29 24.17,12.86 21.44,14.43 18.72,12.86" fill="#fff" fill-opacity="0.22"/></g></svg>
+    <span class="bandeau__quoi">Carte faite avec Douar.</span> <b>Créer la vôtre<span class="bandeau__plus">, c’est gratuit</span></b>
+  </a>
+  <button type="button" id="bandeau-fermer" aria-label="Fermer le bandeau"><svg class="picto" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</aside>
+<!-- Dans une page de douar.parcelx.fr, la même invitation est déjà autour du cadre : pas de bandeau. -->
+<script>if (parent !== window && document.referrer.startsWith('https://douar.parcelx.fr/')) document.getElementById('bandeau').hidden = true;</script>
+<div id="carte" role="region" aria-label="Carte 3D de la station"></div>
+<!-- Rempli par interface/index.ts ; `amorce` tient la place jusque-là. -->
+<div id="interface"></div>
+<p id="amorce" role="status">Ouverture…</p>
+<noscript><p id="sans-script">Cette carte a besoin de JavaScript.</p></noscript>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

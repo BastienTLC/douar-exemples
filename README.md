@@ -14,6 +14,7 @@ fichiers. Ils sont publiés sur GitHub Pages et affichés dans la page
 | [`archeologie/`](archeologie/) | chercher des mottes, des camps et des enclos sous la forêt : les arbres se dissolvent, le sol nu LiDAR apparaît, et la page y cherche des formes fermées, puis les compare aux sites recensés et aux cartes anciennes (tout le calcul dans le navigateur) | [ouvrir](https://bastientlc.github.io/douar-exemples/archeologie/) |
 | [`drones/`](drones/) | préparer et simuler le vol d'un drone autonome : le LiDAR HD devient un volume d'obstacles sur le GPU, une trajectoire sûre y est cherchée, un LiDAR embarqué simulé en compute shader découvre les imprévus et la route se recalcule en vol ; import et export GPX, KML, QGroundControl, ArduPilot et DJI | [ouvrir](https://bastientlc.github.io/douar-exemples/drones/) |
 | [`inondation/`](inondation/) | un simulateur de crue : on règle la pluie, l'eau ruisselle, s'infiltre et déborde sur le relief LiDAR HD ; équations de Saint-Venant en compute shaders, bassin versant en amont, stations de mesure, eau et sol dessinés en shaders | [ouvrir](https://bastientlc.github.io/douar-exemples/inondation/) |
+| [`ski/`](ski/) | une carte des pistes pour téléphone : 292 stations françaises, neige, ombres et forêts dessinées en shaders, remontées animées, itinéraire selon la couleur des pistes, GPS et guidage, hors ligne | [ouvrir](https://bastientlc.github.io/douar-exemples/ski/) |
 
 ## Lancer en local
 
@@ -51,6 +52,8 @@ sans clé arrête la publication (`npm run cles`).
 
 Les cartes affichent des données de l'IGN (LiDAR HD, RGE ALTI, BD ORTHO, BD TOPO), sous Licence
 Ouverte Etalab 2.0. L'usage du SDK et de l'API Douar demande une clé.
+
+`ski/stations/` vient d'OpenStreetMap par OpenSkiMap, sous licence ODbL.
 
 `monde-de-blocs/jeu/` contient [BLOCKWORLD](https://github.com/L1vsun/BLOCKWORLD) et three.js, sous
 licence MIT (textes dans le dossier).

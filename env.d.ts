@@ -11,4 +11,5 @@ interface ImportMetaEnv {
   readonly VITE_DOUAR_KEY_MONDE_DE_BLOCS?: string;
   readonly VITE_DOUAR_KEY_NAVIGATION?: string;
   readonly VITE_DOUAR_KEY_RANDONNEE?: string;
+  readonly VITE_DOUAR_KEY_SKI?: string;
 }

@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Ski · Douar",
+  "short_name": "Ski",
+  "description": "Les stations de ski françaises en relief : pistes, remontées, itinéraires et GPS.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dfe9f3",
+  "theme_color": "#dfe9f3",
+  "categories": ["sports", "navigation", "travel"],
+  "icons": [
+    { "src": "./icones/icone.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "./icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icones/icone-pleine-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

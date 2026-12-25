@@ -1,0 +1,51 @@
+/* La feuille : elle suit le pouce (feuille.ts écrit `transform`). À partir de 700 px, un panneau à gauche. */
+.feuille { position: fixed; z-index: 3; top: calc(var(--haut) + var(--barre) + 8px); bottom: 0; left: 0; right: 0; display: flex; flex-direction: column; padding: 0 var(--sar) var(--sab) var(--sal); background: var(--fond); border-top: 1px solid var(--contour); border-radius: 20px 20px 0 0; box-shadow: var(--ombre); }
+:root[data-mode="eco"] .feuille, :root[data-mode="pro"] .feuille { border-radius: 0; }
+body:is([data-parcours], [data-ecran="traceur"], [data-ecran="marche"], [data-ecran="urgence"]) .feuille { top: var(--haut); }
+/* Le panneau du prochain but reste au-dessus de la feuille ; l'urgence, elle, prend tout. */
+@media (max-width: 699.9px) { body:has(.panneau:not([hidden])):not([data-ecran="urgence"]) .feuille { top: calc(var(--haut) + 108px); } }
+/* Tirée trop haut, elle ne découvre pas la carte dessous. */
+.feuille::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 60vh; background: var(--fond); }
+.feuille__poignee { flex: none; position: relative; height: 20px; display: grid; place-items: center; touch-action: none; }
+.feuille__poignee::before { content: ""; position: absolute; inset: -16px 28% -10px; }
+.feuille__poignee i { width: 44px; height: 5px; border-radius: 3px; background: var(--encre2); opacity: .55; }
+.feuille__poignee .picto { display: none; }
+.feuille__entete { flex: none; position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 var(--marge) 12px; touch-action: none; }
+.feuille__titres { flex: 1; min-width: 0; }
+.feuille__titres h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 1.4375rem; font-weight: 700; line-height: 1.15; padding-bottom: .12em; margin-bottom: -.12em; letter-spacing: -.012em; font-stretch: 86%; }
+.feuille[data-cran="2"] .feuille__titres h1 { -webkit-line-clamp: 6; }
+.feuille__titres p { margin-top: 2px; color: var(--encre2); font-size: .9375rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feuille__entete > .rond { align-self: flex-start; margin: -4px -8px -4px 0; }
+.feuille__entete > .repere { width: 36px; height: 36px; } .feuille__entete > .repere svg { width: 34px; height: 34px; }
+.feuille__entete > .balise { width: 34px; } .feuille__entete > .balise i { height: 11px; }
+.feuille__corps { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.feuille__dedans { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace); padding: 2px var(--marge) 24px; }
+.nom { width: 100%; min-height: 48px; padding: 0 10px; background: var(--creux); border: 1px solid var(--contour); border-radius: var(--rayon-petit); font-size: 1.25rem; font-weight: 600; }
+
+.dock { position: fixed; z-index: 2; left: calc(var(--panneau) + 28px); right: 12px; bottom: 12px; height: var(--dock); padding: 10px 12px 8px; background: var(--fond); border: 1px solid var(--contour); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.dock .profil { height: 100%; } .dock .profil__zone { flex: 1; height: auto; min-height: 0; }
+:root:is([data-mode="eco"], [data-mode="pro"]) .dock { left: var(--panneau); right: 0; bottom: 0; border-width: 1px 0 0 1px; }
+
+@media (min-width: 700px), (orientation: landscape) and (max-height: 500px) {
+  .feuille, body:is([data-parcours], [data-ecran]) .feuille { top: calc(var(--haut) + var(--barre) + 8px); bottom: auto; right: auto; left: calc(var(--sal) + var(--bord)); width: var(--panneau); max-height: calc(100dvh - var(--haut) - var(--barre) - 20px); padding: 0; border: 1px solid var(--contour); border-radius: var(--rayon); transform: none !important; }
+  .feuille::after { display: none; }
+  .feuille__poignee { position: absolute; z-index: 1; left: 100%; top: 14px; width: 26px; height: 52px; background: var(--fond); border: 1px solid var(--contour); border-left: 0; border-radius: 0 var(--rayon-petit) var(--rayon-petit) 0; }
+  .feuille__poignee::before { inset: -6px -12px -6px 0; } .feuille__poignee i { display: none; } .feuille__poignee .picto { display: block; width: 18px; transform: rotate(90deg); }
+  .feuille[data-cran="0"] .feuille__corps { display: none; } .feuille[data-cran="0"] .feuille__poignee .picto { transform: rotate(-90deg); }
+  .feuille__entete { padding-top: 14px; touch-action: auto; }
+  /* Éco et Pro : ancrés au bord, pleine hauteur, d'un seul tenant avec la recherche. */
+  :root:is([data-mode="eco"], [data-mode="pro"]) { --bord: 0px; --haut: var(--sat); }
+  :root:is([data-mode="eco"], [data-mode="pro"]) .haut { top: calc(var(--sat) + 12px); } :root:is([data-mode="eco"], [data-mode="pro"]) .colonne { right: calc(var(--sar) + 12px); }
+  :root:is([data-mode="eco"], [data-mode="pro"]) .recherche__barre { border-width: 0 1px 1px 0; }
+  :root:is([data-mode="eco"], [data-mode="pro"]) .feuille { top: calc(var(--haut) + var(--barre)); height: calc(100dvh - var(--haut) - var(--barre)); max-height: none; border-width: 0 1px 0 0; }
+  :root:is([data-mode="eco"], [data-mode="pro"]) .feuille[data-cran="0"] { height: auto; border-bottom-width: 1px; }
+}
+@media (min-width: 700px) and (min-height: 501px) {
+  body:is([data-ecran="marche"], [data-ecran="survol"]) .feuille { top: 12px; max-height: calc(100dvh - 24px); }
+  :root:is([data-mode="eco"], [data-mode="pro"]) body:is([data-ecran="marche"], [data-ecran="survol"]) .feuille { top: 0; height: 100dvh; max-height: none; }
+}
+/* Tablette et paysage : sans recherche, le panneau prend toute la hauteur. */
+@media (min-width: 700px) and (max-width: 999.9px), (orientation: landscape) and (max-height: 559.9px) {
+  body:is([data-parcours], [data-ecran="traceur"], [data-ecran="marche"], [data-ecran="survol"], [data-ecran="bilan"], [data-ecran="urgence"]) .feuille, :root[data-mode] body:is([data-parcours], [data-ecran="traceur"], [data-ecran="marche"], [data-ecran="survol"], [data-ecran="bilan"], [data-ecran="urgence"]) .feuille { top: var(--haut); max-height: calc(100dvh - var(--haut) - 8px); }
+  :root:is([data-mode="eco"], [data-mode="pro"]) body:is([data-parcours], [data-ecran="traceur"], [data-ecran="marche"], [data-ecran="survol"], [data-ecran="bilan"], [data-ecran="urgence"]) .feuille { height: calc(100dvh - var(--haut)); max-height: none; }
+}

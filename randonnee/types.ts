@@ -79,6 +79,8 @@ export interface Passe {
 }
 /** L'état que lisent les shaders (uniforme `V`). */
 export interface Aspect {
+  /** Le milieu de la carte laissée libre par l'interface, de -1 à 1, y vers le haut ; [0, 0] : le centre de l'écran. */
+  milieu?: V2;
   /** Azimut (depuis le nord, horaire) et hauteur du soleil, degrés, à l'instant choisi. */
   soleil: V2;
   /** 0 jour, 1 nuit. */
@@ -293,6 +295,7 @@ export interface Objets {
 // ================================================================ l'interface (interface/), branchée par main.ts
 export interface Couverture { haut: number; bas: number; gauche: number; droite: number }
 /** Ce que l'interface demande à la page. */
+export interface AbriProche { lieu: Lieu; distance: number; duree: number; /** par les chemins, sinon à vol d'oiseau */ parChemin: boolean }
 export interface Actions {
   mode(m: Mode): Promise<void>;
   option(cle: string, valeur: number | boolean | string): void;
@@ -306,7 +309,7 @@ export interface Actions {
   choisirLieu(l: Lieu | null): void;
   fiche(l: Lieu): Promise<FicheLieu | null>;
   /** Le point de l'écran ou la position : où s'abriter, par temps de marche estimé. */
-  abrisProches(): Promise<{ lieu: Lieu; distance: number; duree: number; /** par les chemins, sinon à vol d'oiseau */ parChemin: boolean }[]>;
+  abrisProches(/** la liste tout de suite, puis à chaque chemin trouvé */ suite?: (l: AbriProche[]) => void): Promise<AbriProche[]>;
   /** Fait un parcours d'ici au lieu, par les chemins. */
   yAller(l: Lieu): Promise<void>;
   ouvrirFichier(f: File): Promise<void>;
@@ -320,7 +323,7 @@ export interface Actions {
   garder(): Promise<void>;
   partager(): Promise<void>;
   etapes(heures: number): Promise<Etape[]>;
-  tracer(oui: boolean): void;
+  tracer(oui: boolean, /** en sortant : garder le tracé ; sinon on l'abandonne et le parcours d'avant revient */ garder?: boolean): void;
   survoler(oui: boolean): void;
   curseur(abscisse: number | null): void;
   /** Cadre le parcours entier. */

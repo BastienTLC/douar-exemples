@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr" data-mode="simple">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Randonnée">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<title>Randonnée · exemple Douar</title>
+<meta name="description" content="Préparer et suivre une randonnée sur la carte 3D des massifs français : refuges et abris, GR, tracés GPX, profil, météo aux points clés, étapes et guidage hors ligne.">
+<link rel="canonical" href="https://bastientlc.github.io/douar-exemples/randonnee/">
+<link rel="icon" href="https://douar.parcelx.fr/icon.svg" type="image/svg+xml">
+<link rel="preload" href="./polices/encode-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+<!-- La carte choisie la dernière fois, avant le premier affichage : pas d'éclair blanc la nuit. -->
+<script>try { const r = document.documentElement, m = JSON.parse(localStorage.getItem('rando.mode')); if (m === 'eco' || m === 'pro') r.dataset.mode = m; const t = m === 'eco' && JSON.parse(localStorage.getItem('rando.options'))?.eco?.teinte; if (t) r.dataset.teinte = t; } catch {}</script>
+</head>
+<body>
+<div id="carte" role="region" aria-label="Carte 3D"></div>
+<!-- Rempli par interface/index.ts ; `amorce` tient la place jusque-là. -->
+<div id="interface"></div>
+<p id="amorce" role="status">Ouverture de la carte…</p>
+<noscript><p id="sans-script">Cette carte a besoin de JavaScript. En cas d’urgence, appelez le 112.</p></noscript>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

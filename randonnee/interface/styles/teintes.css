@@ -1,0 +1,37 @@
+/* Les teintes de la carte Éco (`data-teinte` sur <html>), accordées à modes/eco/teintes.ts. « nuit » est l'Éco de base.
+   Les couleurs venues de la carte sont posées en style direct : `!important` est ce qui permet à une teinte de les tenir. */
+
+/* ------------------------------------------------ Contraste : blanc sur noir, sans gris */
+:root[data-mode="eco"][data-teinte="contraste"] { --creux: #000; --filet: #9a9a9a; --contour: #fff; --encre2: #fff; --signal: #ffd400; }
+[data-mode="eco"][data-teinte="contraste"] :is(.outil, .bouton, .geste, .carre, select, input[type="time"]) { border-width: 2px; }
+
+/* ------------------------------------------------ Papier : noir sur blanc, pour le plein soleil */
+:root[data-mode="eco"][data-teinte="papier"] {
+  color-scheme: light;
+  --fond: #fff; --creux: #f0f0f0; --appui: #d8d8d8; --filet: #8a8a8a; --contour: #000; --encre: #000; --encre2: #2b2b2b; --vide: #fff;
+  --signal: #000; --signal-appui: #333; --signal-encre: #fff; --lien: #000; --danger: #a3150d; --sur-danger: #fff; --attention: #fff; --alarme: #fff; --ici: #0b3fc4; --profil: aire;
+  --lieu-refuge: #7a2e00; --lieu-abri: #7a2e00; --lieu-eau: #0b5c8f; --lieu-sommet: #1a1a1a; --lieu-col: #1a1a1a; --lieu-danger: #a3150d; --lieu-camp: #1a1a1a; --lieu-depart: #1a1a1a; --lieu-service: #1a1a1a;
+  --trace: #c4006a; --trace-faite: #9a7a8a; --gr: #b3260f;
+}
+
+/* ------------------------------------------------ Nuit rouge : du rouge sur du noir et rien d'autre, l'œil reste fait au noir */
+:root[data-mode="eco"][data-teinte="rouge"] {
+  --fond: #000; --creux: #1c0401; --appui: #380903; --filet: #4a0d05; --contour: #8a1c0c; --encre: #f23c22; --encre2: #e2321b; --vide: #000;
+  --signal: #e8321a; --signal-appui: #b0220f; --signal-encre: #000; --lien: #f23c22; --danger: #f23c22; --sur-danger: #000; --attention: #000; --alarme: #000; --ici: #f23c22; --profil: aire;
+  --pente-0: #2a0502 !important; --pente-1: #4d0b04 !important; --pente-2: #741408 !important; --pente-3: #9f1f0e !important; --pente-4: #d02c18 !important;
+  --lieu-refuge: #e2321b !important; --lieu-abri: #e2321b !important; --lieu-eau: #e2321b !important; --lieu-sommet: #e2321b !important; --lieu-col: #e2321b !important; --lieu-danger: #e2321b !important; --lieu-camp: #e2321b !important; --lieu-depart: #e2321b !important; --lieu-service: #e2321b !important;
+  --trace: #f23c22 !important; --trace-faite: #6b1408 !important; --gr: #a8200e !important;
+}
+/* Aucune grande surface allumée : ce qui est plein ailleurs est cerné ici, l'appel au 112 compris. */
+[data-mode="eco"][data-teinte="rouge"] :is(.poteau, .bouton.fort, .bouton.danger, .appel, .panneau[data-etat]) { color: var(--encre); }
+[data-mode="eco"][data-teinte="rouge"] :is(.bouton.fort, .bouton.danger, .appel) { background: none; box-shadow: inset 0 0 0 2px var(--encre); }
+[data-mode="eco"][data-teinte="rouge"] .poteau::after { content: ""; position: absolute; z-index: -1; inset: 2px 4px 2px 2px; background: #000; clip-path: polygon(0 0, calc(100% - 23px) 0, 100% 50%, calc(100% - 23px) 100%, 0 100%); }
+[data-mode="eco"][data-teinte="rouge"] .panneau[data-etat="hors"]::before { background: #000; box-shadow: inset 0 0 0 3px var(--encre); }
+[data-mode="eco"][data-teinte="rouge"] .aiguille::before { background: var(--encre); } [data-mode="eco"][data-teinte="rouge"] .aiguille::after { background: var(--contour); }
+[data-mode="eco"][data-teinte="rouge"] .balise i { background: #8a1c0c; box-shadow: none; } [data-mode="eco"][data-teinte="rouge"] .balise i:first-child { background: var(--encre); }
+[data-mode="eco"][data-teinte="rouge"] .balise[data-reseau="regional"] i:first-child { background: none; box-shadow: inset 0 0 0 2px var(--encre); }
+/* Les vignettes des trois cartes et les listes du système, passées au rouge elles aussi. */
+[data-mode="eco"][data-teinte="rouge"] .modes button { position: relative; isolation: isolate; }
+[data-mode="eco"][data-teinte="rouge"] .modes button::after { content: ""; position: absolute; inset: 0 0 auto; aspect-ratio: 106 / 66; background: #a00000; mix-blend-mode: multiply; pointer-events: none; }
+[data-mode="eco"][data-teinte="rouge"] :is(select, option, input) { background-color: #000; color: var(--encre); accent-color: var(--encre); caret-color: var(--encre); }
+[data-mode="eco"][data-teinte="rouge"] ::selection { background: var(--contour); color: #000; }

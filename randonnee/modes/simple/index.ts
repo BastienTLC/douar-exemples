@@ -37,11 +37,11 @@ const reglages = (n: Niveau): Partial<Settings> => ({
 
 function brancher(m: MoteurCommun): Branche {
   const NOM = 'simple-nuit';
-  let courbes = true, noms = true, nuit = -1, attend = false, fini = false;
+  let courbes = true, noms = true, sommets = true, nuit = -1, attend = false, fini = false;
   // Les noms prennent la police de la page (`--police`, sinon celle du corps) : un canevas ne connaît pas les variables CSS.
   const police = getComputedStyle(document.documentElement).getPropertyValue('--police').trim() || getComputedStyle(document.body).fontFamily;
   let voulu: Partial<Settings> = {};
-  const poser = () => { voulu = { ...teintes(nuit, courbes, m.niveau), labels: noms ? '2d' : 'hidden', ...(police && { labelFont: police }) }; m.map.set(voulu); };
+  const poser = () => { voulu = { ...teintes(nuit, courbes, m.niveau), labels: noms ? '2d' : 'hidden', labelKinds: sommets ? ['relief', 'water', 'hamlet', 'city'] : ['hamlet', 'city'], ...(police && { labelFont: police }) }; m.map.set(voulu); };
   // À l'ouverture, le SDK repose ses réglages de création une fois les shaders compilés : on compare à ce qui est en place.
   const suivre = () => {
     const v = Math.round(Math.min(1, Math.max(0, m.aspect.nuit)) * 32) / 32, r = m.map.settings;
@@ -59,7 +59,7 @@ function brancher(m: MoteurCommun): Branche {
       { sorte: 'coche', cle: 'noms', nom: 'Noms des lieux', aide: 'Sommets, cols, lacs et villages.', valeur: noms },
     ],
     regler(cle, valeur) {
-      if (cle === 'courbes') courbes = !!valeur; else if (cle === 'noms') noms = !!valeur;
+      if (cle === 'courbes') courbes = !!valeur; else if (cle === 'noms') noms = !!valeur; else if (cle === 'sommets') sommets = !!valeur; // hors réglages : la page l'éteint quand elle pose ses propres repères de sommets et de lacs
       poser();
     },
     retirer() { fini = true; m.retirer(NOM); },

@@ -1,0 +1,9 @@
+/* Randonnée : la carte en plein cadre, l'interface au bord. Lisible au soleil, avec un gant, à bout de bras.
+   Le jaune est celui des panneaux de sentier : il ne sert qu'à partir et à dire où l'on va. Trois cartes, trois
+   interfaces : les variables de interface/styles/base.css changent avec `data-mode`. */
+@import "./interface/styles/base.css";
+@import "./interface/styles/carte.css";
+@import "./interface/styles/feuille.css";
+@import "./interface/styles/vues.css";
+@import "./interface/styles/marche.css";
+@import "./interface/styles/teintes.css";

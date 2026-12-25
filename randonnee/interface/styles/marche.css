@@ -1,0 +1,29 @@
+/* En marche : lisible à bout de bras, touchable avec un gant. Rien sous 56 px. */
+.panneau { position: relative; z-index: 0; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 10px 44px 10px 14px; color: var(--signal-encre); filter: drop-shadow(0 2px 5px rgb(0 0 0 / .28)); }
+[data-mode="eco"] .panneau, [data-mode="pro"] .panneau { filter: none; }
+.panneau::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--signal); clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 50%, calc(100% - 30px) 100%, 0 100%); }
+/* Éco : la planche est cernée au lieu d'être pleine, elle reste allumée des heures. */
+[data-mode="eco"] .panneau { color: var(--signal); } [data-mode="eco"] .panneau::after { content: ""; position: absolute; z-index: -1; inset: 3px 5px 3px 3px; background: var(--fond); clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 50%, calc(100% - 28px) 100%, 0 100%); }
+[data-mode="eco"] .panneau:is([data-etat="hors"], [data-etat="muet"])::after { display: none; }
+.panneau__signe { flex: none; display: grid; place-items: center; width: 34px; } .panneau__signe .repere { --teinte: currentColor; width: 34px; height: 34px; color: inherit; } .panneau__signe svg { width: 34px; height: 34px; }
+.panneau__textes { flex: 1; min-width: 0; display: grid; } .panneau__nom { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 1.25rem; font-weight: 700; line-height: 1.1; font-stretch: 84%; } .panneau__sous { font-weight: 600; }
+.panneau__temps { flex: none; font-size: 1.75rem; font-weight: 750; line-height: 1; font-stretch: 76%; letter-spacing: -.01em; white-space: nowrap; } .panneau__temps:empty { display: none; }
+.panneau[data-etat="hors"] { color: #fff; padding-right: 18px; } .panneau[data-etat="hors"]::before { background: #b0211a; clip-path: none; } .panneau[data-etat="hors"] .panneau__signe { width: 48px; } .panneau[data-etat="hors"] .panneau__signe svg { width: 46px; height: 46px; }
+.panneau[data-etat="muet"] { color: var(--encre); padding-right: 18px; } .panneau[data-etat="muet"]::before { background: var(--fond); clip-path: none; box-shadow: inset 0 0 0 2px var(--contour); }
+
+.marche { flex: 1; min-width: 0; display: grid; gap: 12px; }
+.tableau { display: grid; grid-template-columns: 1fr 1fr; } .tableau > div { min-width: 0; padding: 4px 0 8px; } .tableau > div:nth-child(even) { padding-left: 14px; border-left: 1px solid var(--filet); } .tableau > div:nth-child(n + 3) { padding-top: 10px; border-top: 1px solid var(--filet); }
+.tableau dt { font-size: .9375rem; } .tableau dd { white-space: nowrap; font-size: clamp(2.5rem, 13.4vw, 3.5rem); font-weight: 750; line-height: 1; font-stretch: 75%; letter-spacing: -.02em; } .tableau dd b { font-weight: inherit; } .tableau dd small { margin-left: 4px; font-size: .45em; font-weight: 650; letter-spacing: 0; color: var(--encre2); }
+/* « 12 480 m » : un nombre long se serre plutôt que de sortir de sa case. */
+.tableau [data-long] dd { font-size: clamp(2rem, 10.6vw, 2.9rem); }
+.tableau [data-hors="true"] dd { color: var(--danger); }
+.marche__boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .marche__boutons .bouton { min-height: 58px; font-size: 1.0625rem; padding: 8px; }
+body[data-ecran="marche"] .outil { width: 58px; height: 58px; } body[data-ecran="marche"] :is(.outil--abri, .outil--sos) { width: auto; min-width: 58px; }
+.tableau[data-vieux="true"] dd { opacity: .5; }
+
+.traceur { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .traceur__haut { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; } .traceur__dit { flex: 1 1 5.5rem; min-width: 0; font-weight: 550; line-height: 1.25; } .traceur__dit[data-etat="sans-chemin"], .traceur__dit[data-etat="hors-ligne"] { color: var(--danger); } .traceur__haut .rond { margin: 0 -4px 0 -12px; }
+.traceur .geste { min-height: 54px; font-size: min(.8125rem, 3.5vw); } .traceur .geste[aria-pressed="true"] { background: var(--encre); color: var(--fond); }
+.survol { flex: 1; display: flex; align-items: center; gap: 14px; } .survol h1 { font-size: 1.25rem; } .survol__ou { flex: 1; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 700px), (orientation: landscape) and (max-height: 500px) { .panneau { min-width: 340px; max-width: 520px; } .tableau dd { font-size: 3.25rem; } .tableau [data-long] dd { font-size: 2.3rem; } }
+@media (orientation: landscape) and (max-height: 500px) { .tableau dd { font-size: 2.5rem; } .feuille__entete { padding-top: 10px; } .marche { gap: 8px; } }

@@ -7,13 +7,14 @@ import { UnsupportedError, resultView, toWgs84, type CameraOptions, type Geocode
 import { alertes, rang } from './alertes';
 import { API, CLE } from './cle';
 import { creerDonnees } from './donnees';
-import { PANNES, annoncer, creerInterface, definirPentes, definirPictos } from './interface';
+import { PANNES, annoncer, creerInterface, definirPalette, definirPentes, definirPictos, pleinJour } from './interface';
 import { ECO } from './modes/eco';
 import { PRO } from './modes/pro';
 import { SIMPLE } from './modes/simple';
 import { CameraRando } from './objets/camera';
 import { PENTES, creerObjets, picto } from './objets';
 import { chemin, creerOutils, creerTraceur } from './parcours';
+import { DIN, din } from './parcours/mesurer';
 import { Scene, VIGNEMALE } from './scene';
 import { creerTerrain } from './terrain';
 import type { Actions, Famille, Guidage, Habillage, Itineraire, Lieu, Massif, Mesure, Meteo, Mode, Objets, Parcours, Position, Rythme, Trouvaille, V2 } from './types';
@@ -26,7 +27,8 @@ const memoire = { lire<T>(k: string, defaut: T): T { try { const v = localStorag
 let scene: Scene | null = null, objets: Objets | null = null, camera: CameraRando | null = null;
 let mode: Mode = (() => { const m = q.get('mode') ?? memoire.lire<string>('mode', 'simple'); return m in MODES ? (m as Mode) : 'simple'; })();
 let familles: Famille[] = memoire.lire('familles', ['refuge', 'abri', 'eau', 'sommet', 'col']), gr = memoire.lire('gr', true);
-let rythme: Rythme = memoire.lire('rythme', { plat: 4, montee: 300, descente: 500 }), instant = new Date();
+let rythme: Rythme = { ...DIN, ...memoire.lire<Partial<Rythme>>('rythme', {}) }, // mètres par heure
+   instant = pleinJour(new Date());
 let parcours: Parcours | null = null, mesure: Mesure | null = null, choisi: Lieu | null = null, ici: Position | null = null;
 let suivi = false, guidage = false, trace = false, survol = false, tour = 0;
 
@@ -38,11 +40,14 @@ const traceur = creerTraceur({ hauteur, api: API, cle: CLE, altitudes: (p) => ou
 const dire = (e: unknown, secours: string) => { console.error(e); ui.message(e instanceof Error && e.message && !/fetch|JSON|undefined/i.test(e.message) ? e.message : secours, 'erreur'); };
 
 // ---------------------------------------------------------------- la vue
-/** Le point du sol au centre de l'écran, et le rayon utile autour. */
+/** Le milieu de ce que l'interface laisse voir de la carte (px). */
+const milieu = (): V2 => { const c = ui.couverture; return [(c.gauche + innerWidth - c.droite) / 2, (c.haut + innerHeight - c.bas) / 2]; };
+/** Le point du sol visé, sous ce milieu, et le rayon utile autour. Le long du regard, jusqu'à passer sous le relief. */
 function vise(): { centre: V2; rayon: number } {
-  const c = scene!.map.camera, { fwd } = c.basis(), sol = (scene!.map.controls as unknown as { groundZ?: number }).groundZ ?? 0;
-  const haut = Math.max(20, c.pos[2] - sol), loin = Math.min(haut / Math.max(0.12, -fwd[2]), 12_000 + haut);
-  return { centre: [c.pos[0] + fwd[0] * loin, c.pos[1] + fwd[1] * loin], rayon: Math.min(60_000, Math.max(1500, loin * 1.3)) };
+  const c = scene!.map.camera, o = c.pos, [mx, my] = milieu(), d = c.ray((2 * mx) / innerWidth - 1, 1 - (2 * my) / innerHeight), sol = (scene!.map.controls as unknown as { groundZ?: number }).groundZ ?? 0;
+  const haut = Math.max(20, o[2] - sol), loin = Math.min(haut / Math.max(0.12, -d[2]), 12_000 + haut), sous = (t: number) => { const z = hauteur(o[0] + d[0] * t, o[1] + d[1] * t); return z !== null && o[2] + d[2] * t < z; };
+  let t = loin, a = 0; for (let k = 1; k <= 40; k++) { const b = loin * 1.4 * (k / 40) ** 1.6; if (sous(b)) { let [x, y] = [a, b]; for (let i = 0; i < 9; i++) { const m = (x + y) / 2; if (sous(m)) y = m; else x = m; } t = y; break; } a = b; }
+  return { centre: [o[0] + d[0] * t, o[1] + d[1] * t], rayon: Math.min(60_000, Math.max(1500, t * 1.3)) };
 }
 let vu: { centre: V2; rayon: number } | null = null, lire = 0;
 /** Les lieux et les itinéraires de la vue, relus quand elle a vraiment bougé. */
@@ -76,17 +81,17 @@ let cote: Awaited<ReturnType<typeof donnees.auLongDe>> = [];
 /** Lieux, météo et alertes le long du parcours, pour l'heure de départ choisie. */
 async function entourer(t = tour) {
   const p = parcours, m = mesure; if (!p || !m) return;
-  try { cote = await donnees.auLongDe(p.ligne, 1000, ['refuge', 'abri', 'eau', 'danger', 'camp', 'service', 'depart']); } catch (e) { console.error(e); cote = []; }
+  try { const l = await donnees.auLongDe(p.ligne, 1000, ['refuge', 'abri', 'eau', 'danger', 'camp', 'service', 'depart']); cote = l.filter((c) => c.ecart < (['service', 'depart'].includes(c.lieu.famille) ? 150 : 1000)); } catch (e) { console.error(e); cote = []; }
   if (t !== tour) return; await horaires(t);
 }
 async function horaires(t = tour) {
-  const p = parcours, m = mesure; if (!p || !m) return; const depart = +instant, L = p.ligne, n = L.length / 3;
+  const p = parcours, m = mesure; if (!p || !m) return; const jour = ui.depart, depart = +jour, L = p.ligne, n = L.length / 3;
   let haut = 0; for (let i = 1; i < n; i++) if (L[3 * i + 2] > L[3 * haut + 2] || L[3 * haut + 2] !== L[3 * haut + 2]) haut = i;
   const ou = (i: number, titre: string): Meteo => ({ titre, altitude: L[3 * i + 2], passage: depart + m.temps[i] * 1000, heures: [] });
   const points = [[0, ou(0, 'Départ')], [haut, ou(haut, 'Point haut')], [n - 1, ou(n - 1, 'Arrivée')]] as [number, Meteo][];
   const meteo = (await Promise.all(points.filter(([i], k) => k !== 1 || (i > n * 0.02 && i < n * 0.98)).map(async ([i, v]) => { const [lon, lat] = toWgs84(L[3 * i], L[3 * i + 1]); v.heures = await terrain.meteo(lon, lat, v.altitude === v.altitude ? v.altitude : 0).catch(() => []); return v; }))).filter((v) => v.heures.length);
-  if (t !== tour || +instant !== depart) return; const [lon, lat] = toWgs84(L[3 * n - 3], L[3 * n - 2]);
-  ui.autour({ lieux: cote, meteo, alertes: alertes(m, depart, terrain.soleil(lon, lat, instant), { lieux: cote, meteo }) });
+  if (t !== tour || +ui.depart !== depart) return; const [lon, lat] = toWgs84(L[3 * n - 3], L[3 * n - 2]);
+  ui.autour({ lieux: cote, meteo, alertes: alertes(m, depart, terrain.soleil(lon, lat, jour), { lieux: cote, meteo }) });
 }
 function remesurer() { if (!parcours) return; mesure = outils.mesurer(parcours, rythme); objets?.parcours(parcours, mesure); ui.parcours(parcours, mesure); void horaires(); }
 function pointA(a: number): [number, number, number] | null { if (!parcours || !mesure) return null; const i = rang(mesure.cum, a), L = parcours.ligne; return [L[3 * i], L[3 * i + 1], L[3 * i + 2]]; }
@@ -118,17 +123,19 @@ const actions: Actions = {
     else if (v.massif) { const e = v.massif.emprise; camera?.cadrer(Float64Array.of(e[0], e[1], 0, e[2], e[3], 0), ui.couverture); }
     else if (v.commune) await scene?.map.flyTo({ ...resultView(v.commune), pitch: -45 }); else if (v.vue) await scene?.map.flyTo(v.vue);
   },
-  familles(f) { familles = f; memoire.ecrire('familles', f); void remplir(true); },
+  familles(f) { familles = f; memoire.ecrire('familles', f); sansDoublon(); void remplir(true); },
   gr(oui) { gr = oui; memoire.ecrire('gr', oui); void remplir(true); },
   choisirLieu(l) { choisi = l; objets?.choisir(l); ui.lieu(l); if (l) { lacher(); camera?.versLieu(l); } },
   fiche: (l) => donnees.fiche(l),
-  async abrisProches() {
-    const p = ici?.point ?? vise().centre, z0 = hauteur(...p), l = (await donnees.proches(p, ['refuge', 'abri'], 8, 20_000)).filter((x) => x.etat !== 'detruit' && x.etat !== 'ferme');
-    const vol = (x: Lieu) => { const d = Math.hypot(x.x - p[0], x.y - p[1]) * 1.4, dz = z0 !== null && x.z === x.z ? x.z - z0 : 0, h = d / 1000 / rythme.plat, v = dz > 0 ? dz / rythme.montee : -dz / rythme.descente; return { lieu: x, distance: d, duree: (Math.max(h, v) + Math.min(h, v) / 2) * 3600, parChemin: false }; };
-    // Les quatre plus proches par les chemins, dans le temps qu'on a : à défaut, une estimation à vol d'oiseau, dite comme telle.
-    const r = l.map(vol).sort((a, b) => a.duree - b.duree), stop = AbortSignal.timeout(12_000);
-    await Promise.all(r.slice(0, 4).map(async (e) => { if (e.distance > 9000 || !navigator.onLine) return; const c = await chemin(p, [e.lieu.x, e.lieu.y], stop).catch(() => null); if (c) { const m = outils.mesurer(c, rythme); Object.assign(e, { distance: m.longueur, duree: m.duree, parChemin: true }); } }));
-    return r.sort((a, b) => a.duree - b.duree);
+  async abrisProches(suite) {
+    const p = ici?.point ?? vise().centre, z0 = hauteur(...p), l = (await donnees.proches(p, ['refuge', 'abri'], 16, 20_000)).filter((x) => x.etat !== 'detruit' && x.etat !== 'ferme');
+    const vol = (x: Lieu) => { const d = Math.hypot(x.x - p[0], x.y - p[1]) * 1.4, dz = z0 !== null && x.z === x.z ? x.z - z0 : 0; return { lieu: x, distance: d, duree: din(d, Math.max(0, dz), Math.max(0, -dz), rythme), parChemin: false }; };
+    // Les dix plus proches par les chemins, dans le temps qu'on a : à défaut, une estimation à vol d'oiseau, dite comme telle.
+    const r = l.map(vol).sort((a, b) => a.duree - b.duree), stop = AbortSignal.timeout(25_000), trier = () => [...r].sort((a, b) => Number(b.parChemin) - Number(a.parChemin) || a.duree - b.duree).slice(0, 8), file = r.slice(0, 10).filter((e) => e.distance < 9000 && navigator.onLine);
+    suite?.(trier());
+    await Promise.all([0, 1, 2].map(async () => { for (let e = file.shift(); e && !stop.aborted; e = file.shift()) { const c = await chemin(p, [e.lieu.x, e.lieu.y], stop).catch(() => null); if (c) { const m = outils.mesurer(c, rythme); Object.assign(e, { distance: m.longueur, duree: m.duree, parChemin: true }); suite?.(trier()); } } }));
+    // Un chemin connu passe avant une estimation : à vol d'oiseau, une falaise paraît toute proche.
+    return trier();
   },
   async yAller(l) {
     ui.chargement(`Chemin vers ${l.nom}`);
@@ -157,10 +164,10 @@ const actions: Actions = {
     try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: parcours.nom, url }); else { await navigator.clipboard.writeText(url); ui.message('Lien copié. Il contient tout le tracé.'); } } catch (e) { if ((e as Error).name !== 'AbortError') dire(e, 'Le lien n’a pas pu être copié.'); }
   },
   async etapes(heures) { if (!parcours || !mesure) return []; const e = outils.etapes(parcours, mesure, heures, cote.filter((c) => ['refuge', 'abri', 'camp'].includes(c.lieu.famille) && c.lieu.etat === '')); objets?.etapes(e); return e; },
-  tracer(oui) {
+  tracer(oui, garder = false) {
     if (oui === trace) return; trace = oui; lacher();
-    if (oui) { const p = parcours; void montrer(null, false); traceur.commencer(p ?? undefined); ui.traceur(traceur); suivreTraceur(); }
-    else { const p = traceur.finir(); objets?.brouillon(null, []); ui.traceur(null); if (p) void montrer(p); }
+    if (oui) { const p = avant = parcours; void montrer(null, false); traceur.commencer(p ?? undefined); ui.traceur(traceur); suivreTraceur(); }
+    else { const fini = traceur.finir(), p = garder ? fini : avant; avant = null; objets?.brouillon(null, []); ui.traceur(null); if (p) void montrer(p, garder); }
   },
   survoler(oui) {
     if (!oui) { camera?.lacher(); return; } if (!parcours || !mesure || !camera) return;
@@ -177,17 +184,19 @@ const actions: Actions = {
     try { await outils.garder(parcours); const r = await terrain.preparer(parcours, (p) => ui.chargement('Préparation hors ligne', p)); ui.message(`Prêt sans réseau : ${(r.octets / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo gardés.`); } catch (e) { dire(e, 'La préparation s’est arrêtée. Réessayez avec du réseau.'); } finally { ui.chargement(null); }
   },
 };
-let attenteHeure = 0;
+let attenteHeure = 0, avant: Parcours | null = null;
 async function ouvrirTexte(texte: string, nom: string, etape = 0) { const l = outils.lire(texte, nom); await montrer(l[Math.min(l.length - 1, Math.max(0, etape))]); if (l.length > 1) { ui.message(`${l.length} traces dans ce fichier : elles sont dans vos parcours.`); for (const p of l) await outils.garder(p).catch(() => {}); } }
-function suivreTraceur() { traceur.surChange = () => { objets?.brouillon(traceur.parcours, traceur.points); ui.traceur(traceur); }; }
+function suivreTraceur() { traceur.surChange = () => { if (!trace) return; objets?.brouillon(traceur.parcours, traceur.points); ui.traceur(traceur); }; }
 /** Un réglage du mode peut changer ses couleurs (la nuit rouge) : la page et les repères suivent. */
 function regler(cle: string, valeur: number | boolean | string) {
   const b = scene?.branche, h = MODES[mode]; if (!b) return; b.regler(cle, valeur); const o = b.options.find((x) => x.cle === cle); if (o) (o as { valeur: unknown }).valeur = valeur;
   if (cle === 'teinte') document.documentElement.dataset.teinte = String(valeur); habillerPage(h); objets?.palette(h.palette); scene?.moteur.redessiner();
 }
+/** Un sommet, un lac n'est nommé qu'une fois : par nos repères s'ils sont affichés, sinon par la carte. */
+const sansDoublon = () => { if (mode === 'simple') scene?.branche?.regler('sommets', !familles.includes('sommet')); };
 /** Les réglages gardés de ce mode, s'ils existent encore. */
-function retrouver() { delete document.documentElement.dataset.teinte; const o = memoire.lire<Record<string, Record<string, number | boolean | string>>>('options', {})[mode] ?? {}; for (const [k, v] of Object.entries(o)) if (scene?.branche?.options.some((x) => x.cle === k && typeof x.valeur === typeof v)) regler(k, v); }
-function habillerPage(h: Habillage) { const r = document.documentElement; r.dataset.mode = h.id; r.dataset.theme = h.theme; }
+function retrouver() { delete document.documentElement.dataset.teinte; const o = memoire.lire<Record<string, Record<string, number | boolean | string>>>('options', {})[mode] ?? {}; for (const [k, v] of Object.entries(o)) if (scene?.branche?.options.some((x) => x.cle === k && typeof x.valeur === typeof v)) regler(k, v); sansDoublon(); }
+function habillerPage(h: Habillage) { const r = document.documentElement; r.dataset.mode = h.id; r.dataset.theme = h.theme; definirPalette(h.palette); }
 
 // ---------------------------------------------------------------- ce que dit le terrain
 terrain.surPosition = (p, e) => { ici = p; objets?.position(p); ui.position(p, e); if (p && suivi) camera?.suivre(p.point, p.cap); };
@@ -242,7 +251,7 @@ else {
     scene = await Scene.ouvrir('carte', MODES[mode], vue); objets = await creerObjets(scene.moteur); objets.palette(MODES[mode].palette); camera = new CameraRando(scene.map, () => scene!.aspect.sobre);
     terrain.economie = mode === 'eco' ? true : 'auto';
     camera.surGeste = () => { if (suivi) { suivi = false; ui.suivi(false); } if (survol) { survol = false; ui.survol(false); objets?.curseur(null); } };
-    const marges = () => { if (objets) { objets.marges = { ...ui.couverture }; if (camera) camera.marges = { ...ui.couverture }; scene?.moteur.redessiner(); } }; ui.surCouverture = marges; marges();
+    const marges = () => { if (objets) { objets.marges = { ...ui.couverture }; if (camera) camera.marges = { ...ui.couverture }; const [mx, my] = milieu(); if (scene) scene.aspect.milieu = [(2 * mx) / innerWidth - 1, 1 - (2 * my) / innerHeight]; document.documentElement.style.setProperty('--mire-x', `${mx}px`); document.documentElement.style.setProperty('--mire-y', `${my}px`); scene?.moteur.redessiner(); } }; ui.surCouverture = marges; marges();
     // Avant que le relief soit là, une vue ouverte sur un lieu viserait le niveau de la mer : on demande l'altitude, une fois.
     if (lieu) void scene.map.queryElevation(...lieu.center).then((z) => { if (z === z) scene!.map.jumpTo({ ...lieu, elevation: z }); }).catch(() => {});
     brancher(scene); retrouver(); ui.mode(mode, scene.branche?.options ?? []); eclairer(); void remplir(true); annoncer('pret');

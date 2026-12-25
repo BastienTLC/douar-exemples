@@ -1,0 +1,99 @@
+@font-face { font-family: "Encode Sans"; font-weight: 400 800; font-stretch: 75% 125%; font-display: swap; src: url("../../polices/encode-sans-latin.woff2") format("woff2"); }
+
+/* ------------------------------------------------ Simple : papier clair, généreux */
+:root {
+  color-scheme: light;
+  --fond: #fff; --creux: #edf1e8; --appui: #dfe6d8; --filet: #ccd5c8; --contour: #ccd5c8; --encre: #16221b; --encre2: #46534a; --vide: #d9e2d6;
+  --signal: #ffcd1c; --signal-appui: #f0b900; --signal-encre: #16221b; --lien: #15573a; --danger: #b0211a; --sur-danger: #fff; --attention: #fff1bd; --alarme: #fde4e0; --ici: #1d5bd6;
+  --pente-0: #d3a060; --pente-1: #c5762e; --pente-2: #a4521f; --pente-3: #7a3417; --pente-4: #4a1f0e; --profil: aire;
+  --lieu-refuge: #8c3b12; --lieu-abri: #5b4a35; --lieu-eau: #1766b5; --lieu-sommet: #39423b; --lieu-col: #55645a; --lieu-danger: #b0211a; --lieu-camp: #2b7040; --lieu-depart: #3553a8; --lieu-service: #565c68;
+  --trace: #d6246e; --trace-faite: #8a8f98; --gr: #d23b2e;
+  --rayon: 14px; --rayon-petit: 10px; --ombre: 0 1px 2px rgb(22 34 27 / .16), 0 6px 20px rgb(22 34 27 / .16);
+  --ligne: 60px; --chiffre: 1.625rem; --espace: 20px; --marge: 16px; --bord: 12px; --barre: 54px;
+  --panneau: 392px; --dock: 216px;
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+  --haut: calc(var(--sat) + 10px); --sortie: cubic-bezier(.23, 1, .32, 1);
+}
+/* ------------------------------------------------ Éco : le moins de pixels allumés, les plus gros chiffres, rien ne bouge */
+:root[data-mode="eco"] {
+  color-scheme: dark;
+  --fond: #000; --creux: #141414; --appui: #2a2a2a; --filet: #333; --contour: #6a6a6a; --encre: #fff; --encre2: #c6c6c6; --vide: #000;
+  --lien: #ffcd1c; --danger: #ff7565; --sur-danger: #000; --attention: #000; --alarme: #000; --ici: #6fb1ff;
+  --pente-0: #6f5a35; --pente-1: #9a6d2e; --pente-2: #c98327; --pente-3: #f0a13a; --pente-4: #ffd489; --profil: trait;
+  --lieu-refuge: #ffb27d; --lieu-abri: #e6cfa8; --lieu-eau: #7cc0ff; --lieu-sommet: #e4e4e4; --lieu-col: #c9d6cd; --lieu-danger: #ff7565; --lieu-camp: #8fd6a2; --lieu-depart: #a9bbff; --lieu-service: #c6c6c6;
+  --trace: #ffcd1c; --trace-faite: #7a7a7a; --gr: #ff7565;
+  --rayon: 0px; --rayon-petit: 0px; --ombre: none; --ligne: 64px; --chiffre: 1.75rem;
+}
+/* ------------------------------------------------ Pro : dense, sombre et mat, ancré aux bords */
+:root[data-mode="pro"] {
+  color-scheme: dark;
+  --fond: #1a1f21; --creux: #252c2f; --appui: #323b3f; --filet: #353e42; --contour: #465156; --encre: #edf1f1; --encre2: #adb8bb; --vide: #101314;
+  --lien: #a5d3ea; --danger: #ff8573; --sur-danger: #1a0a07; --attention: #38310f; --alarme: #421d18; --ici: #6fb1ff;
+  --pente-0: #6f5a35; --pente-1: #9a6d2e; --pente-2: #c98327; --pente-3: #f0a13a; --pente-4: #ffd489;
+  --lieu-refuge: #f3a672; --lieu-abri: #dcc49c; --lieu-eau: #74b9f7; --lieu-sommet: #dfe5e5; --lieu-col: #b9c8c0; --lieu-danger: #ff8573; --lieu-camp: #85cd99; --lieu-depart: #a3b5f7; --lieu-service: #b9c2c5;
+  --trace: #fff; --trace-faite: #7c878b; --gr: #ff8573;
+  --rayon: 3px; --rayon-petit: 2px; --ombre: none; --ligne: 50px; --chiffre: 1.375rem; --espace: 14px; --marge: 14px; --panneau: 372px; --dock: 232px; --barre: 50px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; background: var(--vide); color: var(--encre); font: 450 1rem/1.4 "Encode Sans", ui-sans-serif, system-ui, sans-serif; font-stretch: 94%; -webkit-font-smoothing: antialiased; }
+:root[data-mode="pro"] body { font-size: .9375rem; font-variant-numeric: tabular-nums; }
+button, input, select { font: inherit; color: inherit; margin: 0; letter-spacing: inherit; font-stretch: inherit; }
+input, select { font-size: max(16px, 1rem); }
+button, a, select, label, summary { touch-action: manipulation; }
+button, label, .feuille__entete { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button { cursor: pointer; border: 0; background: none; padding: 0; text-align: left; }
+button:disabled { cursor: default; opacity: .42; }
+h1, h2, p, ol, ul, dl, dd, figure { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+b { font-weight: 650; } small { font-size: .875rem; }
+a { color: var(--lien); text-underline-offset: 3px; }
+:focus { outline: 0; }
+:focus-visible { outline: 3px solid var(--ici); outline-offset: 2px; }
+h1:focus-visible { outline: 0; }
+.picto { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.picto .plein { fill: currentColor; }
+.sr { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ------------------------------------------------ boutons */
+.bouton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 8px 18px; background: var(--creux); color: var(--encre); border-radius: var(--rayon-petit); font-weight: 600; text-decoration: none; }
+.bouton.fort { background: var(--signal); color: var(--signal-encre); }
+.bouton.danger { background: var(--danger); color: var(--sur-danger); }
+.bouton.pleine { width: 100%; }
+[data-mode="eco"] .bouton:not(.fort, .danger) { box-shadow: inset 0 0 0 1px var(--contour); background: none; }
+.lien { min-height: 48px; margin: -12px 0; padding: 0 2px; color: var(--lien); font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
+.rond, .carre { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--rayon-petit); }
+.carre { width: 56px; height: 56px; background: var(--creux); }
+[data-mode="eco"] .carre { box-shadow: inset 0 0 0 1px var(--contour); background: none; }
+/* Le panneau de sentier : une planche jaune taillée en pointe. */
+.poteau { position: relative; z-index: 0; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 40px 8px 18px; color: var(--signal-encre); font-size: 1.25rem; font-weight: 700; font-stretch: 88%; letter-spacing: -.005em; }
+.poteau::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--signal); clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 50%, calc(100% - 24px) 100%, 0 100%); }
+.poteau .picto { order: 2; margin-left: auto; }
+.poteau:disabled { opacity: 1; color: var(--encre2); } .poteau:disabled::before { background: var(--creux); }
+button, .bouton, .appel { transition: transform 130ms var(--sortie), background-color 130ms; }
+:is(.bouton, .poteau, .outil, .carre, .rond, .geste, .appel, .modes button):active:not(:disabled) { transform: scale(.97); }
+:is(.bouton:not(.fort, .danger), .carre, .rond, .geste, .ligne, .familles button):active { background-color: var(--appui); }
+.poteau:active::before, .bouton.fort:active { background: var(--signal-appui); }
+@media (hover: hover) and (pointer: fine) {
+  :is(.bouton:not(.fort, .danger), .carre, .rond, .geste:not(:disabled), button.ligne, .outil, .familles button, .reglette button, .recherche__cote):hover { background-color: var(--appui); }
+  .poteau:hover:not(:disabled)::before, .bouton.fort:hover { background: var(--signal-appui); }
+}
+[data-mode="eco"] *, [data-mode="eco"] *::before { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before { transition-property: opacity, background-color !important; animation: none !important; } :active { transform: none !important; } }
+
+#carte { position: fixed; inset: 0; touch-action: none; }
+#carte > canvas { display: block; width: 100%; height: 100%; }
+#amorce, #sans-script { position: fixed; inset: auto 24px calc(var(--sab) + 40px); text-align: center; font-weight: 600; }
+
+/* ------------------------------------------------ signes : lieux, balises */
+.repere { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: var(--teinte, var(--encre2)); }
+.repere svg { width: 26px; height: 26px; }
+.repere .picto { stroke-width: 2.2; }
+[data-famille="refuge"] { --teinte: var(--lieu-refuge); } [data-famille="abri"] { --teinte: var(--lieu-abri); } [data-famille="eau"] { --teinte: var(--lieu-eau); } [data-famille="sommet"] { --teinte: var(--lieu-sommet); } [data-famille="col"] { --teinte: var(--lieu-col); }
+[data-famille="danger"] { --teinte: var(--lieu-danger); } [data-famille="camp"] { --teinte: var(--lieu-camp); } [data-famille="depart"] { --teinte: var(--lieu-depart); } [data-famille="service"] { --teinte: var(--lieu-service); }
+.balise { flex: none; display: grid; gap: 2px; width: 28px; padding: 0 1px; }
+.balise i { height: 8px; background: #d62718; } .balise i:first-child { background: #fff; box-shadow: 0 0 0 1px var(--encre2); }
+.balise[data-reseau="regional"] i:first-child { background: #ffcd1c; } .balise[data-reseau="local"] { display: block; } .balise[data-reseau="local"] i { display: block; background: #ffcd1c; box-shadow: 0 0 0 1px var(--encre2); } .balise[data-reseau="local"] i + i { display: none; }

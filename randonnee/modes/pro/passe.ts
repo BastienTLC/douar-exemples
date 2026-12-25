@@ -52,7 +52,7 @@ export class Planche implements Passe {
 
   /** Le sol sous le centre de l'écran (Lambert 93), d'après les étages ; null si le regard n'en touche pas. */
   viser(): V3 | null {
-    const cam = this.m.map.camera, o = cam.pos, f = cam.basis().fwd; let t = 5, avant = 0;
+    const cam = this.m.map.camera, o = cam.pos, [mx, my] = this.m.aspect.milieu ?? [0, 0], f = cam.ray(mx, my); let t = 5, avant = 0;
     for (let k = 0; k < 400; k++) {
       const z = this.altitude(o[0] + f[0] * t, o[1] + f[1] * t); if (z === null) return null;
       if (o[2] + f[2] * t < z) { let a = avant, b = t; for (let i = 0; i < 18; i++) { const c = (a + b) / 2; if (o[2] + f[2] * c < (this.altitude(o[0] + f[0] * c, o[1] + f[1] * c) ?? -1e9)) b = c; else a = c; } return [o[0] + f[0] * b, o[1] + f[1] * b, this.altitude(o[0] + f[0] * b, o[1] + f[1] * b)!]; }

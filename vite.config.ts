@@ -8,6 +8,11 @@ const exemples = readdirSync('.', { withFileTypes: true })
   .filter((d) => existsSync(`${d.name}/index.html`))
   .map((d) => d.name);
 
+const COPIES = {
+  ski: ['stations', 'icones', 'sw.js', 'manifest.webmanifest'],
+  randonnee: ['donnees/fichiers', 'traces', 'icones', 'sw.js', 'manifest.webmanifest'],
+};
+
 export default defineConfig({
   // Adresses relatives : le site marche à la racine d'un domaine comme sous /douar-exemples/ (GitHub Pages).
   base: './',
@@ -23,7 +28,8 @@ export default defineConfig({
     },
   },
   worker: { format: 'es' },
-  // `ski/` : les stations se lisent à la demande, et sw.js, le manifeste et ses icônes doivent garder leur nom et leur
-  // place. Des fichiers copiés tels quels, pas du code.
-  plugins: [{ name: 'ski', apply: 'build', closeBundle: () => { for (const f of ['stations', 'icones', 'sw.js', 'manifest.webmanifest']) cpSync(`ski/${f}`, `dist/ski/${f}`, { recursive: true }); } }],
+  // Les données se lisent à la demande ; sw.js, le manifeste et ses icônes doivent garder leur nom et leur place. Des
+  // fichiers copiés tels quels, pas du code.
+  plugins: [{ name: 'copies', apply: 'build', closeBundle: () => { for (const [e, liste] of Object.entries(COPIES)) for (const f of liste) if (existsSync(`${e}/${f}`)) cpSync(`${e}/${f}`, `dist/${e}/${f}`, { recursive: true }); } }],
+}); } }],
 });

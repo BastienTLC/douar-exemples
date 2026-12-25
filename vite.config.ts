@@ -30,6 +30,8 @@ export default defineConfig({
   worker: { format: 'es' },
   // Les données se lisent à la demande ; sw.js, le manifeste et ses icônes doivent garder leur nom et leur place. Des
   // fichiers copiés tels quels, pas du code.
-  plugins: [{ name: 'copies', apply: 'build', closeBundle: () => { for (const [e, liste] of Object.entries(COPIES)) for (const f of liste) if (existsSync(`${e}/${f}`)) cpSync(`${e}/${f}`, `dist/${e}/${f}`, { recursive: true }); } }],
-}); } }],
+  plugins: [{
+    name: 'copies', apply: 'build',
+    closeBundle() { for (const [e, liste] of Object.entries(COPIES)) for (const f of liste) if (existsSync(`${e}/${f}`)) cpSync(`${e}/${f}`, `dist/${e}/${f}`, { recursive: true }); },
+  }],
 });

@@ -67,7 +67,8 @@ function eclairer() {
   if (!scene) return; const [lon, lat] = toWgs84(...vise().centre), a = scene.aspect;
   a.soleil = terrain.astre(lon, lat, instant); a.nuit = Math.min(1, Math.max(0, (2 - a.soleil[1]) / 8)); scene.moteur.redessiner(); scene.map.invalidate();
 }
-const lacher = () => { if (suivi) { suivi = false; ui.suivi(false); } camera?.lacher(); };
+const poserVol = () => { if (survol) { survol = false; ui.survol(false); objets?.curseur(null); } };
+const lacher = () => { poserVol(); if (suivi) { suivi = false; ui.suivi(false); } camera?.lacher(); };
 
 // ---------------------------------------------------------------- le parcours
 async function montrer(p: Parcours | null, cadre = true) {
@@ -170,7 +171,7 @@ const actions: Actions = {
     else { const fini = traceur.finir(), p = garder ? fini : avant; avant = null; objets?.brouillon(null, []); ui.traceur(null); if (p) void montrer(p, garder); }
   },
   survoler(oui) {
-    if (!oui) { camera?.lacher(); return; } if (!parcours || !mesure || !camera) return;
+    if (!oui) { camera?.lacher(); poserVol(); return; } if (!parcours || !mesure || !camera) return;
     suivi = false; ui.suivi(false); survol = true; ui.survol(true, 0); camera.survoler(parcours.ligne, mesure.cum, (a) => { objets?.curseur(pointA(a)); ui.survol(true, a); });
   },
   curseur(a) { objets?.curseur(a === null ? null : pointA(a)); },
@@ -245,12 +246,12 @@ if (!navigator.gpu) { ui.panne(...PANNES.webgpu); annoncer('erreur'); }
 else {
   ui.chargement('Ouverture de la carte');
   try {
-    await terrain.installer();
+    await terrain.installer().catch((e) => console.warn('hors-ligne indisponible', e)); // dans un cadre cloisonné, le navigateur le refuse
     const l = q.get('lieu')?.split(',').map(Number), derniere = memoire.lire<CameraOptions | null>('vue', null);
     const lieu = l?.length === 2 && l.every(Number.isFinite) ? { center: [l[0], l[1]] as [number, number], distance: 4000, pitch: -42 } : null, vue: CameraOptions = lieu ?? derniere ?? VIGNEMALE;
     scene = await Scene.ouvrir('carte', MODES[mode], vue); objets = await creerObjets(scene.moteur); objets.palette(MODES[mode].palette); camera = new CameraRando(scene.map, () => scene!.aspect.sobre);
     terrain.economie = mode === 'eco' ? true : 'auto';
-    camera.surGeste = () => { if (suivi) { suivi = false; ui.suivi(false); } if (survol) { survol = false; ui.survol(false); objets?.curseur(null); } };
+    camera.surGeste = () => { if (suivi) { suivi = false; ui.suivi(false); } poserVol(); };
     const marges = () => { if (objets) { objets.marges = { ...ui.couverture }; if (camera) camera.marges = { ...ui.couverture }; const [mx, my] = milieu(); if (scene) scene.aspect.milieu = [(2 * mx) / innerWidth - 1, 1 - (2 * my) / innerHeight]; document.documentElement.style.setProperty('--mire-x', `${mx}px`); document.documentElement.style.setProperty('--mire-y', `${my}px`); scene?.moteur.redessiner(); } }; ui.surCouverture = marges; marges();
     // Avant que le relief soit là, une vue ouverte sur un lieu viserait le niveau de la mer : on demande l'altitude, une fois.
     if (lieu) void scene.map.queryElevation(...lieu.center).then((z) => { if (z === z) scene!.map.jumpTo({ ...lieu, elevation: z }); }).catch(() => {});

@@ -5,7 +5,7 @@ import { Moteur } from './rendu/moteur';
 import type { Aspect, Branche, Habillage, Niveau } from './types';
 
 /** Le lieu d'essai de TOUS les ateliers : le Vignemale et la vallée de Gaube, déjà en cache chez Douar. */
-export const VIGNEMALE: CameraOptions = { center: [-0.1472, 42.7739], distance: 5200, pitch: -38, bearing: 200 };
+export const VIGNEMALE: CameraOptions = { center: [-0.1472, 42.7739], elevation: 3270, distance: 5200, pitch: -38, bearing: 200 };
 
 export function niveauAppareil(): Niveau {
   const tactile = matchMedia('(pointer: coarse)').matches, n = navigator as Navigator & { deviceMemory?: number };

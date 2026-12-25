@@ -100,9 +100,9 @@ function guider(oui: boolean) {
 const actions: Actions = {
   async mode(m) {
     mode = m; memoire.ecrire('mode', m); terrain.economie = m === 'eco' ? true : 'auto'; const h = MODES[m]; habillerPage(h); if (!scene) return;
-    ui.chargement('Changement de carte'); try { await scene.habiller(h); objets?.palette(h.palette); ui.mode(m, scene.branche?.options ?? []); eclairer(); } catch (e) { dire(e, 'Cette carte ne s’est pas ouverte.'); } finally { ui.chargement(null); }
+    ui.chargement('Changement de carte'); try { await scene.habiller(h); retrouver(); objets?.palette(h.palette); ui.mode(m, scene.branche?.options ?? []); eclairer(); } catch (e) { dire(e, 'Cette carte ne s’est pas ouverte.'); } finally { ui.chargement(null); }
   },
-  option: (cle, valeur) => { scene?.branche?.regler(cle, valeur); scene?.moteur.redessiner(); },
+  option(cle, valeur) { regler(cle, valeur); const o = memoire.lire<Record<string, Record<string, number | boolean | string>>>('options', {}); (o[mode] ??= {})[cle] = valeur; memoire.ecrire('options', o); },
   instant(d) { instant = d; eclairer(); clearTimeout(attenteHeure); attenteHeure = window.setTimeout(() => void horaires(), 300); },
   async chercher(texte) {
     const pres = scene ? vise().centre : undefined, m = texte.trim().match(/^(-?\d+[.,]\d+)[\s,;]+(-?\d+[.,]\d+)$/);
@@ -180,6 +180,13 @@ const actions: Actions = {
 let attenteHeure = 0;
 async function ouvrirTexte(texte: string, nom: string, etape = 0) { const l = outils.lire(texte, nom); await montrer(l[Math.min(l.length - 1, Math.max(0, etape))]); if (l.length > 1) { ui.message(`${l.length} traces dans ce fichier : elles sont dans vos parcours.`); for (const p of l) await outils.garder(p).catch(() => {}); } }
 function suivreTraceur() { traceur.surChange = () => { objets?.brouillon(traceur.parcours, traceur.points); ui.traceur(traceur); }; }
+/** Un réglage du mode peut changer ses couleurs (la nuit rouge) : la page et les repères suivent. */
+function regler(cle: string, valeur: number | boolean | string) {
+  const b = scene?.branche, h = MODES[mode]; if (!b) return; b.regler(cle, valeur); const o = b.options.find((x) => x.cle === cle); if (o) (o as { valeur: unknown }).valeur = valeur;
+  if (cle === 'teinte') document.documentElement.dataset.teinte = String(valeur); habillerPage(h); objets?.palette(h.palette); scene?.moteur.redessiner();
+}
+/** Les réglages gardés de ce mode, s'ils existent encore. */
+function retrouver() { delete document.documentElement.dataset.teinte; const o = memoire.lire<Record<string, Record<string, number | boolean | string>>>('options', {})[mode] ?? {}; for (const [k, v] of Object.entries(o)) if (scene?.branche?.options.some((x) => x.cle === k && typeof x.valeur === typeof v)) regler(k, v); }
 function habillerPage(h: Habillage) { const r = document.documentElement; r.dataset.mode = h.id; r.dataset.theme = h.theme; }
 
 // ---------------------------------------------------------------- ce que dit le terrain
@@ -231,13 +238,15 @@ else {
   try {
     await terrain.installer();
     const l = q.get('lieu')?.split(',').map(Number), derniere = memoire.lire<CameraOptions | null>('vue', null);
-    const vue: CameraOptions = l?.length === 2 && l.every(Number.isFinite) ? { center: [l[0], l[1]], distance: 4000, pitch: -42 } : derniere ?? VIGNEMALE;
+    const lieu = l?.length === 2 && l.every(Number.isFinite) ? { center: [l[0], l[1]] as [number, number], distance: 4000, pitch: -42 } : null, vue: CameraOptions = lieu ?? derniere ?? VIGNEMALE;
     scene = await Scene.ouvrir('carte', MODES[mode], vue); objets = await creerObjets(scene.moteur); objets.palette(MODES[mode].palette); camera = new CameraRando(scene.map, () => scene!.aspect.sobre);
     terrain.economie = mode === 'eco' ? true : 'auto';
     camera.surGeste = () => { if (suivi) { suivi = false; ui.suivi(false); } if (survol) { survol = false; ui.survol(false); objets?.curseur(null); } };
     const marges = () => { if (objets) { objets.marges = { ...ui.couverture }; if (camera) camera.marges = { ...ui.couverture }; scene?.moteur.redessiner(); } }; ui.surCouverture = marges; marges();
-    brancher(scene); ui.mode(mode, scene.branche?.options ?? []); eclairer(); void remplir(true); annoncer('pret');
-    addEventListener('pagehide', () => { const { centre, rayon } = vise(), c = scene!.map.camera; memoire.ecrire('vue', { center: toWgs84(...centre), distance: rayon / 1.3, bearing: (c.heading * 180) / Math.PI, pitch: (c.pitch * 180) / Math.PI }); });
+    // Avant que le relief soit là, une vue ouverte sur un lieu viserait le niveau de la mer : on demande l'altitude, une fois.
+    if (lieu) void scene.map.queryElevation(...lieu.center).then((z) => { if (z === z) scene!.map.jumpTo({ ...lieu, elevation: z }); }).catch(() => {});
+    brancher(scene); retrouver(); ui.mode(mode, scene.branche?.options ?? []); eclairer(); void remplir(true); annoncer('pret');
+    addEventListener('pagehide', () => { const { centre, rayon } = vise(), c = scene!.map.camera; memoire.ecrire('vue', { center: toWgs84(...centre), elevation: hauteur(...centre) ?? undefined, distance: rayon / 1.3, bearing: (c.heading * 180) / Math.PI, pitch: (c.pitch * 180) / Math.PI }); });
     const partage = location.hash.startsWith('#t=') ? outils.depuisLien(location.href) : null, gpx = q.get('gpx');
     if (partage) await montrer(partage);
     else if (location.hash.startsWith('#t=')) ui.message('Ce lien est abîmé : le parcours n’a pas pu être relu.', 'erreur');

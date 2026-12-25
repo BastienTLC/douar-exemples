@@ -5,7 +5,7 @@
 // `moteur.format`, alpha PRÉMULTIPLIÉ, pas de tampon de profondeur (tester `visibilite`).
 // Batterie : hors mouvement de caméra, une image seulement si on la demande ou si une passe se dit `anime`.
 
-import type { DouarMap } from '@parcelx/douar';
+import { toWgs84, type DouarMap } from '@parcelx/douar';
 import type { Aspect, Cadre, MoteurCommun, Niveau, Passe, V2 } from '../types';
 
 const OCTETS = 224, SAUT = 20_000;
@@ -72,22 +72,20 @@ export class Moteur implements MoteurCommun {
     this.uniforme = this.device.createBuffer({ label: 'vue', size: OCTETS, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     // Même image que la carte : dessiné dans son événement, donc avec sa caméra et sa profondeur.
     map.on('render', this.image);
-    const boucle = () => {
-      if (this.fini) return;
-      this.raf = requestAnimationFrame(boucle);
-      if (document.hidden) return;
-      const anime = !this.aspect.sobre && this.liste.some((p) => p.visible && p.anime);
-      if (this.demande || (anime && performance.now() - this.dernier > 1000 / this.cadence - 3)) this.image();
-    };
-    this.raf = requestAnimationFrame(boucle);
+    document.addEventListener('visibilitychange', this.veiller);
   }
+
+  // Au repos, rien ne tourne, pas même une boucle vide : une image se demande, et ne se redemande que si une passe est animée.
+  private veiller = () => { if (!this.raf && !this.fini && !document.hidden && (this.demande || this.anime())) this.raf = requestAnimationFrame(this.battre); };
+  private anime() { if (this.aspect.sobre) return false; for (const p of this.liste) if (p.visible && p.anime) return true; return false; }
+  private battre = () => { this.raf = 0; if (this.demande || performance.now() - this.dernier > 1000 / this.cadence - 3) this.image(); this.veiller(); };
 
   ajouter(nom: string, p: Passe, rang: number) { this.passes.get(nom)?.p.detruire(); this.passes.set(nom, { p, rang }); this.trier(); }
   retirer(nom: string) { this.passes.get(nom)?.p.detruire(); this.passes.delete(nom); this.trier(); }
   private trier() { this.liste = [...this.passes.values()].sort((a, b) => a.rang - b.rang).map((x) => x.p); this.redessiner(); }
   surOrigine(f: () => void) { this.abonnes.add(f); return () => { this.abonnes.delete(f); }; }
   /** Quelque chose a changé : une image de plus, sans redessiner la carte. */
-  redessiner() { this.demande = true; }
+  redessiner() { this.demande = true; this.veiller(); }
 
   private image = () => {
     const src = this.map.renderer.main.dataTex;
@@ -112,13 +110,14 @@ export class Moteur implements MoteurCommun {
     for (const p of this.liste) if (p.visible) p.dessiner?.(c, rp);
     rp.end();
     d.queue.submit([enc.finish()]);
-    this.mesure.images++; this.mesure.cpu = performance.now() - t0;
+    this.mesure.images++; this.mesure.cpu = performance.now() - t0; this.veiller();
   };
 
   private ecrire(c: Cadre, cw: number) {
     const cam = this.map.camera, { fwd, right, up } = cam.basis(), u = this.u, o = cam.pos, a = this.aspect;
     const ty = Math.tan(cam.fovY / 2), sol = (this.map as unknown as { controls?: { groundZ?: number } }).controls?.groundZ ?? 0;
-    const az = (a.soleil[0] * Math.PI) / 180, el = (a.soleil[1] * Math.PI) / 180, mod = (v: number) => ((v % 1024) + 1024) % 1024;
+    const lon = toWgs84(o[0], o[1])[0], az = ((a.soleil[0] + 0.725607765 * (3 - lon)) * Math.PI) / 180, // le nord de la grille Lambert n'est pas le nord vrai
+       el = (a.soleil[1] * Math.PI) / 180, mod = (v: number) => ((v % 1024) + 1024) % 1024;
     const v = (i: number, x: number, y: number, z: number, w: number) => { u[i] = x; u[i + 1] = y; u[i + 2] = z; u[i + 3] = w; };
     u.set(cam.viewProj(), 0);
     v(16, right[0], right[1], right[2], ty * cam.aspect); v(20, up[0], up[1], up[2], ty); v(24, fwd[0], fwd[1], fwd[2], c.temps);
@@ -131,7 +130,7 @@ export class Moteur implements MoteurCommun {
   }
 
   detruire() {
-    this.fini = true; cancelAnimationFrame(this.raf); this.map.off('render', this.image);
+    this.fini = true; cancelAnimationFrame(this.raf); document.removeEventListener('visibilitychange', this.veiller); this.map.off('render', this.image);
     for (const p of this.liste) p.detruire();
     this.uniforme.destroy(); this.canvas.remove();
   }

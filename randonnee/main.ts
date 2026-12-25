@@ -7,12 +7,12 @@ import { UnsupportedError, resultView, toWgs84, type CameraOptions, type Geocode
 import { alertes, rang } from './alertes';
 import { API, CLE } from './cle';
 import { creerDonnees } from './donnees';
-import { PANNES, annoncer, creerInterface, definirPictos } from './interface';
+import { PANNES, annoncer, creerInterface, definirPentes, definirPictos } from './interface';
 import { ECO } from './modes/eco';
 import { PRO } from './modes/pro';
 import { SIMPLE } from './modes/simple';
 import { CameraRando } from './objets/camera';
-import { creerObjets, picto } from './objets';
+import { PENTES, creerObjets, picto } from './objets';
 import { chemin, creerOutils, creerTraceur } from './parcours';
 import { Scene, VIGNEMALE } from './scene';
 import { creerTerrain } from './terrain';
@@ -230,7 +230,7 @@ function reprendre() {
 }
 
 // ---------------------------------------------------------------- départ
-definirPictos(picto); habillerPage(MODES[mode]);
+definirPictos(picto); definirPentes(PENTES); habillerPage(MODES[mode]);
 const ui = creerInterface(actions, { donnees, parcours: outils, terrain });
 if (!navigator.gpu) { ui.panne(...PANNES.webgpu); annoncer('erreur'); }
 else {

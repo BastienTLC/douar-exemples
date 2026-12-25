@@ -32,6 +32,8 @@ let suivi = false, guidage = false, trace = false, survol = false, tour = 0;
 
 const hauteur = (x: number, y: number) => scene?.map.groundHeight(x, y) ?? null;
 const donnees = creerDonnees(), outils = creerOutils({ hauteur }), terrain = creerTerrain({ hauteur, api: API, cle: CLE });
+// Préparer un parcours lit aussi les refuges et l'eau de sa zone : le service worker garde les fichiers lus.
+terrain.donneesDe = async (_e, p) => { await donnees.auLongDe(p.ligne, 1000, ['refuge', 'abri', 'eau', 'danger', 'camp', 'service', 'depart']); return []; };
 const traceur = creerTraceur({ hauteur, api: API, cle: CLE, altitudes: (p) => outils.altitudes(p) });
 const dire = (e: unknown, secours: string) => { console.error(e); ui.message(e instanceof Error && e.message && !/fetch|JSON|undefined/i.test(e.message) ? e.message : secours, 'erreur'); };
 
@@ -97,7 +99,7 @@ function guider(oui: boolean) {
 // ---------------------------------------------------------------- ce que l'interface demande
 const actions: Actions = {
   async mode(m) {
-    mode = m; memoire.ecrire('mode', m); const h = MODES[m]; habillerPage(h); if (!scene) return;
+    mode = m; memoire.ecrire('mode', m); terrain.economie = m === 'eco' ? true : 'auto'; const h = MODES[m]; habillerPage(h); if (!scene) return;
     ui.chargement('Changement de carte'); try { await scene.habiller(h); objets?.palette(h.palette); ui.mode(m, scene.branche?.options ?? []); eclairer(); } catch (e) { dire(e, 'Cette carte ne s’est pas ouverte.'); } finally { ui.chargement(null); }
   },
   option: (cle, valeur) => { scene?.branche?.regler(cle, valeur); scene?.moteur.redessiner(); },
@@ -187,6 +189,7 @@ terrain.surSortie = (s) => ui.sortie(s);
 terrain.surReseau = (oui) => ui.reseau(oui);
 
 // ---------------------------------------------------------------- les gestes sur la carte
+let garde = false;
 function brancher(s: Scene) {
   let la: { x: number; y: number; t: number; id: number } | null = null, prise = -1; const c = s.map.canvas, dans = (e: PointerEvent): V2 => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   // En traçant, un point posé se prend et se glisse : la carte ne doit pas bouger dessous. On le sait avant de lui rendre la main.
@@ -208,7 +211,7 @@ function brancher(s: Scene) {
   }, { capture: true });
   let cap = NaN, cx = 0, cy = 0;
   s.moteur.surImage = () => { const k = (s.map.camera.heading * 180) / Math.PI, { centre } = vise(); if (Math.abs(k - cap) < 0.2 && Math.abs(centre[0] - cx) + Math.abs(centre[1] - cy) < 1) return; cap = k; [cx, cy] = centre; ui.vue(((k % 360) + 360) % 360, centre, s.branche?.lire?.(...centre) ?? null); };
-  s.map.on('move', bouge); s.map.on('idle', bouge);
+  s.map.on('move', bouge); s.map.on('idle', () => { bouge(); if (!garde) { garde = true; void terrain.garderPage(); } });
   s.map.on('caching', (oui) => { if (oui) ui.message('Première visite ici : le relief fin arrive de l’IGN.'); });
   s.map.on('error', () => ui.panne(...PANNES.cle)); s.map.on('lost', reprendre);
 }
@@ -226,11 +229,13 @@ if (!navigator.gpu) { ui.panne(...PANNES.webgpu); annoncer('erreur'); }
 else {
   ui.chargement('Ouverture de la carte');
   try {
-    const l = q.get('lieu')?.split(',').map(Number), garde = memoire.lire<CameraOptions | null>('vue', null);
-    const vue: CameraOptions = l?.length === 2 && l.every(Number.isFinite) ? { center: [l[0], l[1]], distance: 4000, pitch: -42 } : garde ?? VIGNEMALE;
-    scene = await Scene.ouvrir('carte', MODES[mode], vue); objets = await creerObjets(scene.moteur); objets.palette(MODES[mode].palette); camera = new CameraRando(scene.map);
+    await terrain.installer();
+    const l = q.get('lieu')?.split(',').map(Number), derniere = memoire.lire<CameraOptions | null>('vue', null);
+    const vue: CameraOptions = l?.length === 2 && l.every(Number.isFinite) ? { center: [l[0], l[1]], distance: 4000, pitch: -42 } : derniere ?? VIGNEMALE;
+    scene = await Scene.ouvrir('carte', MODES[mode], vue); objets = await creerObjets(scene.moteur); objets.palette(MODES[mode].palette); camera = new CameraRando(scene.map, () => scene!.aspect.sobre);
+    terrain.economie = mode === 'eco' ? true : 'auto';
     camera.surGeste = () => { if (suivi) { suivi = false; ui.suivi(false); } if (survol) { survol = false; ui.survol(false); objets?.curseur(null); } };
-    const marges = () => { if (objets) { objets.marges = { ...ui.couverture }; scene?.moteur.redessiner(); } }; ui.surCouverture = marges; marges();
+    const marges = () => { if (objets) { objets.marges = { ...ui.couverture }; if (camera) camera.marges = { ...ui.couverture }; scene?.moteur.redessiner(); } }; ui.surCouverture = marges; marges();
     brancher(scene); ui.mode(mode, scene.branche?.options ?? []); eclairer(); void remplir(true); annoncer('pret');
     addEventListener('pagehide', () => { const { centre, rayon } = vise(), c = scene!.map.camera; memoire.ecrire('vue', { center: toWgs84(...centre), distance: rayon / 1.3, bearing: (c.heading * 180) / Math.PI, pitch: (c.pitch * 180) / Math.PI }); });
     const partage = location.hash.startsWith('#t=') ? outils.depuisLien(location.href) : null, gpx = q.get('gpx');

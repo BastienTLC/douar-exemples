@@ -1,0 +1,8 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atelier : sur le terrain</title>
+<base href="../"><link rel="manifest" href="./manifest.webmanifest"><style>
+html,body{margin:0;height:100%;background:#cfd8d2;font:14px/1.35 system-ui,sans-serif;color:#1b221d}#carte{position:fixed;inset:0}
+#tableau{position:fixed;left:8px;right:8px;bottom:8px;max-width:440px;background:#fffffff2;border-radius:10px;padding:10px 12px;max-height:46vh;overflow:auto}
+#tableau table{width:100%;border-collapse:collapse}#tableau td{padding:2px 0;vertical-align:top;border-top:1px solid #0001}#tableau td:first-child{color:#5a665e;width:34%}
+#boutons{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}button{font:inherit;padding:9px 11px;border:0;border-radius:7px;background:#1f4d3a;color:#fff}
+#marques{position:fixed;inset:0;pointer-events:none}.alerte{color:#b3261e;font-weight:600}
+</style><div id="carte"></div><canvas id="marques"></canvas><div id="tableau"><div id="boutons"></div><table></table></div><script type="module" src="./ateliers/terrain.ts"></script></html>

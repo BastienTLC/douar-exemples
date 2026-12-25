@@ -63,6 +63,23 @@ async function remplir(force = false) {
 let attente = 0;
 const bouge = () => { clearTimeout(attente); attente = window.setTimeout(() => void remplir(), 250); };
 
+/**
+ * La carte en relief porte à une trentaine de kilomètres : d'un tracé plus long, on cadre le bout le plus proche de ce
+ * qu'on regardait, ou son début si l'on était ailleurs.
+ */
+const PORTEE = 26_000;
+function cadrer(L: Float64Array) {
+  const n = L.length / 3; if (!n) return; const etendue = (a: number, b: number) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = a; i <= b; i++) { x0 = Math.min(x0, L[3 * i]); x1 = Math.max(x1, L[3 * i]); y0 = Math.min(y0, L[3 * i + 1]); y1 = Math.max(y1, L[3 * i + 1]); } return { taille: Math.max(x1 - x0, y1 - y0), x: (x0 + x1) / 2, y: (y0 + y1) / 2 }; };
+  let a = 0, b = n - 1, e = etendue(a, b);
+  if (e.taille > PORTEE) {
+    const c = vise().centre; let k = 0, m = 40_000; for (let i = 0; i < n; i++) { const d = Math.hypot(L[3 * i] - c[0], L[3 * i + 1] - c[1]); if (d < m) { m = d; k = i; } }
+    const pres = (i: number) => Math.hypot(L[3 * i] - L[3 * k], L[3 * i + 1] - L[3 * k + 1]) < PORTEE * 0.3; a = b = k; while (a > 0 && pres(a - 1)) a--; while (b < n - 1 && pres(b + 1)) b++; e = etendue(a, b);
+  }
+  // Loin d'ici, le relief n'est pas chargé et un GR n'a pas d'altitudes : `flyTo` demande celle du point visé.
+  const i = (a + b) >> 1; if (L[3 * i + 2] !== L[3 * i + 2] && hauteur(L[3 * i], L[3 * i + 1]) === null) { camera?.lacher(); void scene?.map.flyTo({ center: toWgs84(e.x, e.y), distance: Math.max(2500, e.taille * 1.5), pitch: -58 }); return; }
+  camera?.cadrer(L.slice(3 * a, 3 * b + 3), ui.couverture);
+}
+
 function eclairer() {
   if (!scene) return; const [lon, lat] = toWgs84(...vise().centre), a = scene.aspect;
   a.soleil = terrain.astre(lon, lat, instant); a.nuit = Math.min(1, Math.max(0, (2 - a.soleil[1]) / 8)); scene.moteur.redessiner(); scene.map.invalidate();
@@ -120,8 +137,8 @@ const actions: Actions = {
   async aller(t) {
     lacher(); const v = t.quoi as { sorte?: string; lieu?: Lieu; itineraire?: Itineraire; massif?: Massif; commune?: GeocodeResult; vue?: CameraOptions };
     if (v.lieu) actions.choisirLieu(v.lieu);
-    else if (v.itineraire) { try { const i = await donnees.itineraire(v.itineraire.id); objets?.itineraire(i); ui.itineraire(v.itineraire); const e = v.itineraire.emprise; camera?.cadrer(Float64Array.of(e[0], e[1], 0, e[2], e[3], 0), ui.couverture); } catch (e) { dire(e, 'Cet itinéraire n’a pas pu être lu.'); } }
-    else if (v.massif) { const e = v.massif.emprise; camera?.cadrer(Float64Array.of(e[0], e[1], 0, e[2], e[3], 0), ui.couverture); }
+    else if (v.itineraire) { try { const i = await donnees.itineraire(v.itineraire.id); objets?.itineraire(i); ui.itineraire(v.itineraire); cadrer(Float64Array.from(i.morceaux.flatMap((m) => [...m]))); } catch (e) { dire(e, 'Cet itinéraire n’a pas pu être lu.'); } }
+    else if (v.massif) await scene?.map.flyTo({ center: toWgs84(...v.massif.centre), distance: 15_000, pitch: -48 });
     else if (v.commune) await scene?.map.flyTo({ ...resultView(v.commune), pitch: -45 }); else if (v.vue) await scene?.map.flyTo(v.vue);
   },
   familles(f) { familles = f; memoire.ecrire('familles', f); sansDoublon(); void remplir(true); },
@@ -175,7 +192,7 @@ const actions: Actions = {
     suivi = false; ui.suivi(false); survol = true; ui.survol(true, 0); camera.survoler(parcours.ligne, mesure.cum, (a) => { objets?.curseur(pointA(a)); ui.survol(true, a); });
   },
   curseur(a) { objets?.curseur(a === null ? null : pointA(a)); },
-  cadrer() { if (parcours) { lacher(); camera?.cadrer(parcours.ligne, ui.couverture); } },
+  cadrer() { if (parcours) { lacher(); cadrer(parcours.ligne); } },
   boussole() { if (suivi) { suivi = false; ui.suivi(false); } camera?.boussole(); },
   gps(oui) { terrain.gps(oui); if (!oui) lacher(); },
   suivre(oui) { if (!oui) { lacher(); return; } suivi = true; ui.suivi(true); terrain.gps(true); if (ici) camera?.suivre(ici.point, ici.cap); },

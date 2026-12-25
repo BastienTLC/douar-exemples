@@ -1,0 +1,14 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atelier : données</title>
+<base href="../"><style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;color:#1b221d;background:#f4f5f1}
+main{max-width:1180px;margin:auto;padding:16px;display:grid;gap:20px}h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}
+section{background:#fff;border:1px solid #dcdfd6;padding:14px;min-width:0}input,select,button{font:inherit;padding:10px 12px;border:1px solid #b9beb3;background:#fff;min-height:44px;max-width:100%}
+.barre{display:flex;flex-wrap:wrap;gap:8px}.barre input{flex:1 1 220px;min-width:0}
+ul{list-style:none;margin:0;padding:0}li{border-top:1px solid #e8eae3;padding:9px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px}li button{all:unset;cursor:pointer;font-weight:600;overflow-wrap:anywhere}li button:focus-visible{outline:2px solid #1d5bd6}
+small{color:#5b645d;grid-column:1/-1;overflow-wrap:anywhere}b.n{font-variant-numeric:tabular-nums;font-weight:500}.deux{display:grid;gap:20px}@media(min-width:900px){.deux{grid-template-columns:1fr 1fr;align-items:start}}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td{border-top:1px solid #e8eae3;padding:4px 0}td+td{text-align:right}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:inherit}
+canvas{width:100%;height:auto;display:block;background:#f9faf7}</style>
+<main><h1>Données de montagne</h1>
+<section><div class="barre"><input id="q" placeholder="Bayssellance, GR 10, Vercors…" aria-label="Chercher"><select id="massif" aria-label="Massif"></select></div><p id="etat"></p></section>
+<div class="deux"><section><h2 id="titre">Résultats</h2><ul id="liste"></ul></section><div style="display:grid;gap:20px"><section><h2>Fiche</h2><pre id="fiche">Choisir un lieu.</pre></section><section><h2>Itinéraires de la vue</h2><canvas id="plan" width="1000" height="760"></canvas></section><section><h2>Comptes dans l’emprise</h2><table id="comptes"></table></section><section><h2>Sources</h2><pre id="sources"></pre></section></div></div></main>
+<script type="module" src="./ateliers/donnees.ts"></script></html>

@@ -95,8 +95,8 @@ export function signe(s: Signe): HTMLElement | null {
 }
 export const repereFamille = (f: Famille) => repere(PREMIER[f]);
 
-/** Le balisage peint sur les arbres : blanc et rouge pour un GR, jaune et rouge pour un GR de pays, jaune sinon. */
-export const balise = (r: Itineraire['reseau']) => h('span.balise', { 'data-reseau': r, 'aria-hidden': 'true' }, h('i'), h('i'));
+/** Un itinéraire : le trait qu'il a sur la carte. Pas le balisage peint sur les arbres, qui est une marque déposée de la FFRandonnée. */
+export const balise = (r: Itineraire['reseau']) => h('span.balise', { 'data-reseau': r, 'aria-hidden': 'true' });
 
 /** La même montagne, dessinée comme chaque carte la dessine : le choix se lit sans texte. */
 export function vignette(m: Mode): SVGSVGElement {

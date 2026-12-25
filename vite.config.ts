@@ -10,7 +10,7 @@ const exemples = readdirSync('.', { withFileTypes: true })
 
 const COPIES = {
   ski: ['stations', 'icones', 'sw.js', 'manifest.webmanifest'],
-  randonnee: ['donnees/fichiers', 'traces', 'icones', 'sw.js', 'manifest.webmanifest'],
+  randonnee: ['donnees/fichiers', 'donnees/LICENCES.md', 'traces', 'icones', 'sw.js', 'manifest.webmanifest'],
 };
 
 export default defineConfig({

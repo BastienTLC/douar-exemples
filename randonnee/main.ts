@@ -166,7 +166,7 @@ const actions: Actions = {
       const t = await donnees.itineraire(i.id), pts: number[] = []; for (const m of t.morceaux) for (const v of m) pts.push(v);
       let L = Float64Array.from(pts);
       if (portion) { let a = 0, s = 0, e = L.length / 3 - 1; for (let k = 1, d = false; k < L.length / 3; k++) { a += Math.hypot(L[3 * k] - L[3 * k - 3], L[3 * k + 1] - L[3 * k - 2]); if (!d && a >= portion[0]) { s = k - 1; d = true; } if (a >= portion[1]) { e = k; break; } } L = L.slice(3 * s, 3 * e + 3); }
-      ui.itineraire(null); await montrer({ id: crypto.randomUUID(), nom: [i.ref, i.nom].filter(Boolean).join(' · '), ligne: L, reperes: [], origine: 'itineraire', creeLe: Date.now() });
+      ui.itineraire(null); await montrer({ id: crypto.randomUUID(), nom: [...new Set([i.ref, i.nom])].filter(Boolean).join(' · '), ligne: L, reperes: [], origine: 'itineraire', creeLe: Date.now() });
       if (t.trous) ui.message(`Le tracé connu a ${t.trous} interruption${t.trous > 1 ? 's' : ''}, reliée${t.trous > 1 ? 's' : ''} en ligne droite.`);
     } catch (e) { dire(e, 'Cet itinéraire n’a pas pu être lu.'); } finally { ui.chargement(null); }
   },

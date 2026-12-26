@@ -186,6 +186,24 @@ function consigne(step: RouteStep | null) {
   return { action, rue: step.name || '' };
 }
 
+/**
+ * La première vue est là : le relief, ce qu'il porte, et la nature du sol proche, qui le colore. L'événement `idle` du
+ * SDK attend aussi celle du lointain, bien plus lente : elle peut arriver ensuite. `max` : l'attente la plus longue (ms).
+ */
+async function vueChargee(map: DouarMap, max: number) {
+  const fin = performance.now() + max;
+  // Deux fois de suite : une couche compte ses tuiles quand une image se dessine.
+  for (let vues = 0; vues < 2 && performance.now() < fin;) {
+    await new Promise((ok) => setTimeout(ok, 100));
+    const p = map.progress.layers;
+    // `imagery` compte des cercles autour de la caméra, les proches d'abord : la moitié suffit.
+    const la = p.terrain.wanted > 0 && !map.renderer.compiling
+      && (['terrain', 'buildings', 'vegetation', 'roads', 'water', 'imagery'] as const)
+        .every((k) => p[k].loaded + p[k].failed >= (k === 'imagery' ? 0.5 : 0.95) * p[k].wanted);
+    vues = la ? vues + 1 : 0;
+  }
+}
+
 // ---------------------------------------------------------------- l'application
 async function demarrer() {
   const attente = $('attente'), texte = $('attente-texte');
@@ -481,8 +499,7 @@ async function demarrer() {
   etape = 1;
   const [a, b] = VILLES[ville].lieux;
   await allerVersLieu(b, a);
-  // La carte est prête quand sa première vue est complète ; on n'attend pas plus de huit secondes.
-  await Promise.race([new Promise((ok) => map.on('idle', ok)), new Promise((ok) => setTimeout(ok, 8000))]);
+  await vueChargee(map, 8000);
   attente.classList.add('finie');
   roule = true;
   prevenir('pret');

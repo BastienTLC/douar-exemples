@@ -297,6 +297,25 @@ function prevenir(etat: 'pret' | 'erreur', message?: string) {
   if (window.parent !== window) window.parent.postMessage({ source: 'douar-exemple', exemple: 'jeu-de-piste', etat, message }, '*');
 }
 
+/**
+ * La première vue est là : le relief, ce qu'il porte, et la nature du sol proche, qui le colore. L'événement `idle` du
+ * SDK demande une caméra immobile : ici, elle suit le personnage à chaque image, il ne viendrait jamais.
+ * `max` : l'attente la plus longue (ms).
+ */
+async function vueChargee(map: DouarMap, max: number) {
+  const fin = performance.now() + max;
+  // Deux fois de suite : une couche compte ses tuiles quand une image se dessine.
+  for (let vues = 0; vues < 2 && performance.now() < fin;) {
+    await new Promise((ok) => setTimeout(ok, 100));
+    const p = map.progress.layers;
+    // `imagery` compte des cercles autour de la caméra, les proches d'abord : la moitié suffit.
+    const la = p.terrain.wanted > 0 && !map.renderer.compiling
+      && (['terrain', 'buildings', 'vegetation', 'roads', 'water', 'imagery'] as const)
+        .every((k) => p[k].loaded + p[k].failed >= (k === 'imagery' ? 0.5 : 0.95) * p[k].wanted);
+    vues = la ? vues + 1 : 0;
+  }
+}
+
 async function demarrer() {
   const attente = $('attente'), texte = $('attente-texte');
   const choix = $<HTMLSelectElement>('ville');
@@ -336,8 +355,7 @@ async function demarrer() {
   gestes();
 
   let fin = await partie(map, ville);
-  // La carte est prête quand sa première vue est complète ; on n'attend pas plus de six secondes.
-  await Promise.race([new Promise((ok) => map.on('idle', ok)), new Promise((ok) => setTimeout(ok, 6000))]);
+  await vueChargee(map, 6000);
   attente.classList.add('finie');
   prevenir('pret');
 

@@ -1,6 +1,6 @@
 // Archéologie : chercher des mottes, des enceintes et des tumulus sous la forêt, depuis le navigateur.
 //
-//   terrain.ts     le sol nu (MNT LiDAR HD) par l'API HTTP de Douar : à 1 m pour chercher, à 0,5 m pour un site ;
+//   terrain.ts     le sol nu (MNT LiDAR HD) d'un carré : à 1 m pour chercher, à 0,5 m pour un site ;
 //   moteur.ts      la détection, répartie entre plusieurs fils (ouvrier.ts, detecteur.ts) : rien ne part sur un serveur ;
 //   sources.ts     le croisement avec les sites recensés, les noms de lieux et les cartes anciennes ;
 //   ici            la carte et l'interface.
@@ -12,6 +12,7 @@
 //   - map.toCanvas()                    la forêt, photographiée pour se dissoudre au-dessus du sol nu
 //   - map.addSource / addLayer          le tour des formes trouvées, drapé sur le relief
 //   - map.flyTo, map.project            aller voir une piste, poser son numéro
+//   - fetchTerrain(api, { bounds })     les altitudes du sol nu, sur lesquelles tout se calcule
 //   - addSearchControl(map)             la recherche d'un lieu
 
 import { addSearchControl, apiClient, DouarMap, toWgs84, UnsupportedError, type Settings } from '@parcelx/douar';

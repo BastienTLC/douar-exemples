@@ -1,50 +1,31 @@
-// Les altitudes, lues dans l'API terrain de Douar par groupes de 4 × 4 tuiles, aux adresses que la carte demande elle-même
+// Les altitudes, lues avec `fetchTerrain` par groupes de 4 × 4 tuiles, aux adresses que la carte demande elle-même
 // (le navigateur n'en charge qu'une fois). Un groupe reçu reste en mémoire : revenir sur ses pas ne coûte rien.
 //
 // CODE D'UNE ALTITUDE, au CPU comme au GPU : z + 1000 si elle a été lue à cette maille, -(z + 1000) si elle est bouchée
 // avec plus grossier (groupe pas encore reçu, hors des données). Une pente bouchée ne se montre pas comme une mesure.
 
+import { apiClient, fetchTerrain } from '@parcelx/douar';
 import { API, CLE } from '../../cle';
 
 export const Y0 = 6_000_000, DECALAGE = 1000;
 /** Mailles d'un groupe et nœuds de son côté. */
 export const GROUPE = 256, NOEUDS = GROUPE + 1;
-const G = 64, L = G + 1, VIDE = 0xffff;
 /** Maille (m) d'un niveau de tuiles. */
-export const maille = (niveau: number) => 2_048_000 / 2 ** niveau / G;
-
-/** Range un groupe (DTG1) dans un carré de 257 × 257 altitudes, rangée 0 au sud ; NaN où il n'y a rien. */
-function ranger(buf: ArrayBuffer): Float32Array {
-  const z = new Float32Array(NOEUDS * NOEUDS).fill(NaN), dv = new DataView(buf), o = new Uint8Array(buf), m = L * L;
-  if (buf.byteLength < 8 || dv.getUint32(0, true) !== 0x31475444) throw new Error('Réponse de terrain illisible.');
-  const n = dv.getUint32(4, true);
-  for (let t = 0, ou = 8 + 16 * n; t < n; t++) {
-    const e = 8 + 16 * t, long = dv.getUint32(e + 12, true), i0 = (dv.getUint32(e + 4, true) & 3) * G, j0 = (dv.getUint32(e + 8, true) & 3) * G;
-    if (long >= 32 && o[ou + 5] === G && !(o[ou + 6] & 4)) {
-      const bas = dv.getFloat32(ou + 16, true), pas = dv.getFloat32(ou + 20, true), c = ou + 32;
-      for (let k = 0, v = 0; k < m; k++) {
-        const d = o[c + k] | (o[c + m + k] << 8); v = (v + ((d >> 1) ^ -(d & 1))) & 0xffff;
-        if (v !== VIDE) z[(j0 + Math.floor(k / L)) * NOEUDS + i0 + (k % L)] = bas + v * pas;
-      }
-    }
-    ou += long;
-  }
-  return z;
-}
+export const maille = (niveau: number) => 2_048_000 / 2 ** niveau / 64;
 
 export class Lecteur {
-  private recus = new Map<string, Float32Array | null>(); private enCours = new Map<string, Promise<Float32Array | null>>();
+  private recus = new Map<string, Float32Array>(); private enCours = new Map<string, Promise<Float32Array>>();
   private file: (() => void)[] = []; private libres = 5; private fini = new AbortController();
-  private base = (API ?? 'https://douar-api.parcelx.fr').replace(/\/+$/, '');
+  private api = apiClient(API, CLE);
   /** `garde` : groupes gardés en mémoire (264 Ko chacun). */
   constructor(private garde: number) {}
 
-  /** Un groupe déjà reçu ; undefined s'il ne l'est pas, null hors de France. */
-  deja(niveau: number, gx: number, gy: number): Float32Array | null | undefined {
+  /** Un groupe déjà reçu ; undefined s'il ne l'est pas. */
+  deja(niveau: number, gx: number, gy: number): Float32Array | undefined {
     const c = `${niveau}/${gx}/${gy}`, z = this.recus.get(c); if (z !== undefined) { this.recus.delete(c); this.recus.set(c, z); } return z;
   }
   /** Demande un groupe ; `utile` est relu quand son tour vient : la vue a pu partir ailleurs (rend alors undefined). */
-  async lire(niveau: number, gx: number, gy: number, utile: () => boolean): Promise<Float32Array | null | undefined> {
+  async lire(niveau: number, gx: number, gy: number, utile: () => boolean): Promise<Float32Array | undefined> {
     const c = `${niveau}/${gx}/${gy}`, connu = () => { const z = this.deja(niveau, gx, gy); return z === undefined ? this.enCours.get(c) : z; }; let vu = connu(); if (vu !== undefined) return vu;
     if (this.libres > 0) this.libres--; else await new Promise<void>((ok) => this.file.push(ok));
     const rendre = () => { const f = this.file.shift(); if (f) f(); else this.libres++; };
@@ -54,15 +35,10 @@ export class Lecteur {
     if (this.recus.size > this.garde) this.recus.delete(this.recus.keys().next().value!);
     return z;
   }
-  private async charger(niveau: number, gx: number, gy: number): Promise<Float32Array | null> {
-    const url = `${this.base}/api/v1/terrain/${niveau - 2}/${gx}/${gy}/children?depth=2&r=1&key=${encodeURIComponent(CLE)}`, signal = this.fini.signal;
-    for (let essai = 0; ; essai++) {
-      const r = await fetch(url, { signal }).catch((e) => { if (signal.aborted || essai >= 3) throw e; return null; });
-      if (r?.ok) return ranger(await r.arrayBuffer());
-      if (r?.status === 404) return null;
-      if (essai >= 3 || (r && r.status < 500 && r.status !== 429)) throw new Error(`Le relief n’arrive pas (${r?.status ?? 'réseau'}).`);
-      await new Promise((ok) => setTimeout(ok, 800 * 2 ** essai));
-    }
+  /** Un groupe est une emprise calée sur les tuiles : une seule requête, 257 × 257 altitudes, rangée 0 au sud, NaN où il n'y a rien. */
+  private async charger(niveau: number, gx: number, gy: number): Promise<Float32Array> {
+    const step = maille(niveau), p = GROUPE * step, x = gx * p, y = Y0 + gy * p;
+    return (await fetchTerrain(this.api, { bounds: [x, y, x + p, y + p], crs: 'EPSG:2154', step, signal: this.fini.signal })).heights;
   }
   fermer() { this.fini.abort(); this.recus.clear(); for (const f of this.file.splice(0)) f(); }
 }
@@ -84,7 +60,7 @@ export class Grille {
   }
   contient(x: number, y: number, marge = 0) { return x >= this.x0 + marge && y >= this.y0 + marge && x <= this.x0 + this.etendue - marge && y <= this.y0 + this.etendue - marge; }
   /** Écrit le groupe (i, j) de la grille ; ce qui manque est bouché avec `gros`. */
-  poser(i: number, j: number, z: Float32Array | null | undefined, gros: Grille | null) {
+  poser(i: number, j: number, z: Float32Array | undefined, gros: Grille | null) {
     const { n, pas, code } = this;
     for (let r = 0; r < NOEUDS; r++) for (let q = 0; q < NOEUDS; q++) {
       const k = (j * GROUPE + r) * n + i * GROUPE + q, v = z ? z[r * NOEUDS + q] : NaN;

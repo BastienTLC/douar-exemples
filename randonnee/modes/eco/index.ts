@@ -7,7 +7,7 @@
 import { DEFAULT_SETTINGS, type MapStyle, type Settings } from '@parcelx/douar';
 import type { Branche, Habillage, MoteurCommun, Niveau, Option } from '../../types';
 import { retenir } from './cadence';
-import { cretes, eau, terrain } from './terrain';
+import { CRETES, EAU, TERRAIN, encrer } from './terrain';
 import { ENCRES, PALETTES, type Teinte } from './teintes';
 
 const CADENCE = 30, /** Hauteur au-dessus du sol où l'eau s'arrête (m). */ EAU_MAX = 3500;
@@ -26,7 +26,10 @@ const dessin = (): Partial<Settings> => {
     edl: false, contours: false, exposure: 1, appearFx: 'none', appearMs: 0,
   };
 };
-const style = (): MapStyle => ({ label: 'Économie', description: 'Courbes de niveau sur noir pur.', animated: false, settings: dessin(), shaders: { terrain: terrain(ENCRES[etat.teinte]), water: eau(ENCRES[etat.teinte]), post: cretes(ENCRES[etat.teinte]) } });
+const style = (): MapStyle => {
+  const e = encrer(ENCRES[etat.teinte]);
+  return { label: 'Économie', description: 'Courbes de niveau sur noir pur.', animated: false, settings: dessin(), shaders: { terrain: { code: TERRAIN, params: e.terrain }, water: { code: EAU, params: e.water }, post: { code: CRETES, params: e.post } } };
+};
 const reglages = (n: Niveau): Partial<Settings> => ({ quality: 'low', adaptive: false, antialias: 'none', renderScale: 1, maxDpr: [1.25, 1.5, 1][n], budgetMB: [96, 128, 256][n] });
 
 const options = (): Option[] => [
@@ -50,9 +53,9 @@ function brancher(m: MoteurCommun): Branche {
     get options() { return options(); },
     regler(cle, valeur) {
       if (cle === 'teinte' && String(valeur) in ENCRES) {
-        etat.teinte = String(valeur) as Teinte; const s = style();
-        map.setTheme(ECO.theme === 'clair' ? 'light' : 'dark'); map.set({ ...s.settings, water: map.settings.water });
-        for (const couche of ['terrain', 'water', 'post'] as const) void map.setShader(couche, s.shaders![couche]!).then((e) => { if (e.length) console.error(`shader ${couche} du mode eco`, e); });
+        etat.teinte = String(valeur) as Teinte; const e = encrer(ENCRES[etat.teinte]);
+        map.setTheme(ECO.theme === 'clair' ? 'light' : 'dark'); map.set({ ...dessin(), water: map.settings.water });
+        for (const couche of ['terrain', 'water', 'post'] as const) map.setShaderParams(couche, e[couche]);
       }
       m.redessiner();
     },

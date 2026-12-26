@@ -1,7 +1,7 @@
 // La peinture du mode simple : quatre shaders posés sur les couches de Douar (contrat : guide « Shaders » du SDK).
 //
-// Rien ne lit l'heure : la carte ne redessine que quand la vue bouge. La nuit et les options arrivent par les couleurs de
-// réglage (`terrainColor` = nuit, courbes, finesse ; eau et bâti = nuit), donc sans recompiler.
+// Rien ne lit l'heure : la carte ne redessine que quand la vue bouge. La nuit et les options sont des
+// paramètres (`P.nuit`, `P.courbes`, `P.fin`), que index.ts change sans recompiler.
 // `s.world.xy` revient tous les 1024 m : tout motif a une maille en puissance de deux, hachée modulo 1024. Chaque motif
 // choisit sa maille d'après la taille d'un pixel au sol et fond d'une maille à l'autre : ni crénelage ni moiré au loin.
 // Les noms maison commencent par sp : d'autres sont pris par le code des couches.
@@ -46,7 +46,7 @@ fn spSol(z: f32) -> vec3f {
   return mix(k, ${c(T.cime)}, smoothstep(3000.0, 3400.0, z));
 }
 fn surface(s: Surface) -> vec3f {
-  let nuit = s.color.r; let courbes = s.color.g; let fin = s.color.b;
+  let nuit = P.nuit; let courbes = P.courbes; let fin = P.fin;
   let n = normalize(s.normal); let raide = length(n.xy) / max(n.z, 0.05);
   // Mètres au sol par pixel, le long et en travers (au rasant, le long est bien plus grand).
   let ax = dpdx(s.world); let ay = dpdy(s.world); let pas = max(length(ax), length(ay)); let dz = abs(ax.z) + abs(ay.z);
@@ -104,7 +104,7 @@ export const EAU = /* wgsl */ `${COMMUN}
  *  ce qui est posé sur la carte lit cette distance, avec 0,4 % de tolérance. */
 fn vertex(v: Vertex) -> vec3f { return select(v.position, v.position * 0.997, v.kind == 1u); }
 fn surface(s: Surface) -> vec3f {
-  let nuit = s.color.r; let pas = max(length(dpdx(s.world.xy)), length(dpdy(s.world.xy)));
+  let nuit = P.nuit; let pas = max(length(dpdx(s.world.xy)), length(dpdy(s.world.xy)));
   // La nuit, l'eau est plus claire que le sol : elle garde la lumière du ciel.
   if (s.kind == 1u) { return spAir(mix(${c(T.ruisseau)}, vec3f(0.42, 0.60, 0.80), nuit), s.position, nuit); }
   // Au rasant, le lac prend la couleur du ciel ; vu d'en haut, sa couleur profonde. De larges touches à plat.
@@ -116,7 +116,7 @@ fn surface(s: Surface) -> vec3f {
 
 export const BATIMENTS = /* wgsl */ `${COMMUN}
 fn surface(s: Surface) -> vec3f {
-  let nuit = s.color.r; let n = normalize(s.normal); let r = spHash(vec3i(i32(s.id), 7, 1));
+  let nuit = P.nuit; let n = normalize(s.normal); let r = spHash(vec3i(i32(s.id), 7, 1));
   let l = 0.70 + 0.34 * smoothstep(-0.3, 0.9, dot(n, normalize(vec3f(-0.60, 0.55, 0.62))));
   let ombre = mix(vec3f(0.62, 0.60, 0.78), vec3f(1.0), smoothstep(0.66, 0.95, l)) * (0.55 + 0.45 * smoothstep(0.6, 0.9, l));
   if (s.kind != 1u) { return spAir(spNuit(mix(${c(T.toit)}, ${c(T.toitSombre)}, r) * mix(ombre, vec3f(1.0), 0.45), nuit), s.position, nuit); }

@@ -71,7 +71,7 @@ export class Etage {
     const utile = () => !this.fini && g.gx === gx && g.gy === gy;
     for (const [i, j] of manque.sort((a, b) => a[2] - b[2])) this.lecteur.lire(g.niveau, gx + i, gy + j, utile).then((z) => { if (z === undefined || !utile()) return; this.poser(i, j, z); this.envoyer(i * GROUPE, j * GROUPE, NOEUDS, NOEUDS); }, (e) => { if (utile()) console.warn(String(e)); });
   }
-  private poser(i: number, j: number, z: Float32Array | null | undefined) {
+  private poser(i: number, j: number, z: Float32Array | undefined) {
     const k = j * this.g.cote + i; this.g.poser(i, j, z, this.gros?.g ?? null); if (z !== undefined) this.recus.add(k);
     if (!z || z.some((v) => v !== v)) this.trous.add(k); else this.trous.delete(k);
   }

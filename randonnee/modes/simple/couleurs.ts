@@ -9,8 +9,6 @@ const ecrire = (c: V3) => `#${c.map((v) => Math.round(Math.min(1, Math.max(0, v)
 export const wgsl = (h: string) => `vec3f(${lire(h).map((v) => v.toFixed(4)).join(', ')})`;
 /** Entre le jour et la nuit. */
 export const entre = (a: string, b: string, t: number) => { const p = lire(a), q = lire(b); return ecrire([0, 1, 2].map((i) => p[i] + (q[i] - p[i]) * t) as V3); };
-/** Un réglage de couleur de Douar qui porte trois valeurs de 0 à 1 jusqu'aux shaders, sans les recompiler. */
-export const porter = (a: number, b = 0, c = 0) => ecrire([a, b, c]);
 
 export const TEINTES = {
   // Le sol à plat, du vallon au sommet.

@@ -37,7 +37,7 @@ du patrimoine), et une découverte se signale au service régional de l'archéol
 | `map.addSource()`, `addLayer({ type: 'line' })` | le tour des formes, drapé sur le relief |
 | `map.flyTo()`, `map.project()`, `map.pick()` | aller voir une forme, poser son numéro, lire le centre de la carte |
 | `addSearchControl(map)` | la recherche d'un lieu |
-| `GET /api/v1/terrain/{13,14}/{x}/{y}/children?depth=2` | le sol nu : une altitude par mètre pour chercher, une tous les 0,5 m pour un site ([API HTTP](https://douar.parcelx.fr/documentation/reference/api-http)) |
+| `fetchTerrain(api, { bounds, step })` | le sol nu : une altitude par mètre pour chercher, une tous les 0,5 m pour un site ([Le relief d'une zone](https://douar.parcelx.fr/documentation/guides/lecture#le-relief-d-une-zone)) |
 
 ## La finesse
 
@@ -60,7 +60,7 @@ services manque, la recherche marche quand même.
 
 | fichier | rôle |
 |---|---|
-| `terrain.ts` | lit et assemble le sol nu du carré |
+| `terrain.ts` | lit le sol nu du carré, au pas de la recherche |
 | `detecteur.ts` | la détection, sans dépendance ; tourne aussi dans Node |
 | `ouvrier.ts`, `moteur.ts` | la répartition du calcul hors du fil de la page |
 | `sources.ts` | les sites recensés, les noms de lieux, le bâti et les routes modernes, les cartes anciennes |
